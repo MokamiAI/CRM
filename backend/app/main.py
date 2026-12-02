@@ -31,6 +31,7 @@ from app.api.routes import (
     quotes,
     recurring,
     reports,
+    subcontractors,
     support,
     users,
 )
@@ -89,6 +90,8 @@ app.include_router(customers.router, prefix=settings.API_V1_PREFIX)
 app.include_router(products.router, prefix=settings.API_V1_PREFIX)
 app.include_router(quotes.router, prefix=settings.API_V1_PREFIX)
 app.include_router(purchasing.router, prefix=settings.API_V1_PREFIX)
+app.include_router(subcontractors.router, prefix=settings.API_V1_PREFIX)
+app.include_router(subcontractors.public_router, prefix=settings.API_V1_PREFIX)
 app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)
 app.include_router(credit_notes.router, prefix=settings.API_V1_PREFIX)
 app.include_router(debit_notes.router, prefix=settings.API_V1_PREFIX)

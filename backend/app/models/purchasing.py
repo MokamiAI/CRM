@@ -25,6 +25,18 @@ class Supplier(TenantMixin, UUIDPKMixin, TimestampMixin, Base):
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # A subcontractor is a supplier who does work on site (Scale plan, see
+    # app/models/subcontract.py): their trade, where they work and their rates.
+    is_subcontractor: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false", index=True)
+    trade: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    areas: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    rates: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The private link to their jobs page. None: no link, or turned off.
+    # Changing it makes every earlier link stop working.
+    portal_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    # False: the company stopped this subcontractor seeing its jobs. Their
+    # sign-in (by email, across companies) still shows other companies' jobs.
+    portal_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
 
 
 class PurchaseOrder(TenantMixin, UUIDPKMixin, TimestampMixin, Base):

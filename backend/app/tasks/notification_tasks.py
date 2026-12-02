@@ -170,6 +170,10 @@ async def remind_company(company_id: uuid.UUID, now: datetime | None = None, ful
         if full:
             from app.services.mcem_service import McemService
             sent += await McemService(db).remind(today)
+        if full and now.time().replace(tzinfo=None) >= time(8, 0):
+            from app.services.subcontract_service import SubcontractJobService, SubcontractorService
+            sent += await SubcontractJobService(db).remind_overdue(today)
+            sent += await SubcontractorService(db).warn_documents(today)
     return sent
 
 

@@ -113,6 +113,22 @@ def send_purchase_order_email_task(po_id: str) -> bool:
     )
 
 
+@celery_app.task(name="app.tasks.email_tasks.send_subcontract_update_task", **_RETRY_OPTIONS)
+def send_subcontract_update_task(job_id: str, event: str, note: str | None = None, task: str | None = None) -> bool:
+    return _deliver(
+        lambda service: service.compose_subcontract_update(uuid.UUID(job_id), event, note, task),
+        f"subcontract job update {job_id} ({event})",
+    )
+
+
+@celery_app.task(name="app.tasks.email_tasks.send_subcontract_offer_task", **_RETRY_OPTIONS)
+def send_subcontract_offer_task(job_id: str) -> bool:
+    return _deliver(
+        lambda service: service.compose_subcontract_offer(uuid.UUID(job_id)),
+        f"subcontract job offer {job_id}",
+    )
+
+
 @celery_app.task(name="app.tasks.email_tasks.send_invoice_reminder_task", **_RETRY_OPTIONS)
 def send_invoice_reminder_task(invoice_id: str) -> bool:
     return _deliver(

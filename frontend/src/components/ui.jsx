@@ -67,6 +67,13 @@ const STATUS_STYLES = {
   sending: ["bg-amber-50 text-amber-700 ring-amber-200/70", "bg-amber-500 animate-pulse"],
   failed: ["bg-red-50 text-red-700 ring-red-200/70", "bg-red-500"],
   queued: ["bg-zinc-100 text-zinc-600 ring-zinc-200", "bg-zinc-400"],
+  // Subcontract jobs.
+  offered: ["bg-sky-50 text-sky-700 ring-sky-200/70", "bg-sky-500"],
+  under_way: ["bg-indigo-50 text-indigo-700 ring-indigo-200/70", "bg-indigo-500"],
+  declined: ["bg-red-50 text-red-700 ring-red-200/70", "bg-red-500"],
+  withdrawn: ["bg-zinc-50 text-zinc-400 ring-zinc-200", "bg-zinc-300"],
+  completed: ["bg-amber-50 text-amber-800 ring-amber-200/70", "bg-amber-500"],
+  confirmed: ["bg-emerald-50 text-emerald-700 ring-emerald-200/70", "bg-emerald-500"],
 };
 
 export function StatusBadge({ status }) {

@@ -1,0 +1,19 @@
+{% from "_signature.txt" import sign_off with context %}
+Hi {{ supplier.contact_name or supplier.name }},
+
+{{ company.company_name }} would like you to do this job. Please accept or decline it from your jobs page.
+
+Job:    {{ job.title }}
+Starts: {{ job.start_date.strftime("%d %b %Y") }}{% if job.end_date %} to {{ job.end_date.strftime("%d %b %Y") }}{% endif %}
+{% if job.site_address %}Site:   {{ job.site_address }}
+{% endif %}{% if job.amount is not none %}Amount: {{ money(job.amount) }}
+{% endif %}
+{% if job.scope %}
+{{ job.scope }}
+{% endif %}
+
+Open your jobs: {{ link }}
+
+You'll be asked for a code we email to you. Your jobs from every company you work with on YGT are in one place, and you can post progress and photos from site.
+
+{{ sign_off("Kind regards") }}

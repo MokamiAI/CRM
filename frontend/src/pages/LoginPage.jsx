@@ -215,6 +215,7 @@ export default function LoginPage() {
         </button>
       </form>
       <SwitchLink prompt={t("login.noAccount")} to="/register" label={t("login.createAccount")} />
+      <SwitchLink prompt={t("subs.site.areYouSub")} to="/sub/sign-in" label={t("subs.site.subSignIn")} />
     </AuthShell>
   );
 }

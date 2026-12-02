@@ -30,6 +30,17 @@ PUBLIC = {
     "/api/v1/public/quotes/accept/{token}",  # purpose-limited signed quote acceptance token
     "/api/v1/public/paystack/webhook",
     "/api/v1/public/pay/{token}",  # signed invoice pay link: can only pay what is still owed
+    # A subcontractor's private link (random 43-character token, revocable):
+    # answers and progress on their own jobs only, rate-limited.
+    # Subcontractors: signing in, then their session (checked by _signed_in).
+    "/api/v1/public/sub/sign-in/start",
+    "/api/v1/public/sub/sign-in/verify",
+    "/api/v1/public/sub/sign-out",
+    "/api/v1/public/sub/jobs/{job_id}/accept",
+    "/api/v1/public/sub/jobs/{job_id}/decline",
+    "/api/v1/public/sub/jobs/{job_id}/updates",
+    "/api/v1/public/sub/jobs/{job_id}/done",
+    "/api/v1/public/sub/tasks/{task_id}/done",
     "/api/v1/public/channels/{token}/payments",  # the company's Paystack webhook, signed with its own key
 }
 # Any signed-in person, viewers too: their own profile, asking YGT for help,

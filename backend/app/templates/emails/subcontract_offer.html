@@ -1,0 +1,21 @@
+{% extends "_layout.html" %}
+{% from "_signature.html" import sign_off with context %}
+{% block preheader %}{{ company.company_name }} is offering you a job: {{ job.title }}{% endblock %}
+{% block content %}
+<p>Hi {{ supplier.contact_name or supplier.name }},</p>
+<p>{{ company.company_name }} would like you to do this job. Please accept or decline it from your jobs page.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;">
+  <tr><td style="padding:2px 16px 2px 0;color:#6b7280;vertical-align:top;">Job</td><td><strong>{{ job.title }}</strong></td></tr>
+  <tr><td style="padding:2px 16px 2px 0;color:#6b7280;vertical-align:top;">Starts</td><td>{{ job.start_date.strftime("%d %b %Y") }}{% if job.end_date %} to {{ job.end_date.strftime("%d %b %Y") }}{% endif %}</td></tr>
+  {% if job.site_address %}<tr><td style="padding:2px 16px 2px 0;color:#6b7280;vertical-align:top;">Site</td><td style="white-space:pre-line;">{{ job.site_address }}</td></tr>{% endif %}
+  {% if job.amount is not none %}<tr><td style="padding:2px 16px 2px 0;color:#6b7280;vertical-align:top;">Amount</td><td><strong style="color:{{ accent }};">{{ money(job.amount) }}</strong></td></tr>{% endif %}
+</table>
+{% if job.scope %}<p style="white-space:pre-line;">{{ job.scope }}</p>{% endif %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 4px;">
+  <tr><td style="border-radius:8px;background:{{ accent }};">
+    <a href="{{ link }}" style="display:inline-block;padding:14px 26px;color:{{ accent|on_accent }};font-size:15px;font-weight:bold;text-decoration:none;border-radius:8px;">Open my jobs</a>
+  </td></tr>
+</table>
+<p style="margin:0 0 4px;font-size:12px;color:#6b7280;">You'll be asked for a code we email to you. Your jobs from every company you work with on YGT are in one place, and you can post progress and photos from site.</p>
+{{ sign_off("Kind regards") }}
+{% endblock %}

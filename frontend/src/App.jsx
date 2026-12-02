@@ -48,6 +48,16 @@ const NewRecurringInvoicePage = named(() => import("./pages/RecurringInvoicesPag
 const RecurringInvoiceDetailPage = named(() => import("./pages/RecurringInvoicesPage"), "RecurringInvoiceDetailPage");
 const PurchaseOrdersPage = lazy(() => import("./pages/PurchaseOrdersPage"));
 const CostsPage = lazy(() => import("./pages/CostsPage"));
+const SubcontractorsPage = lazy(() => import("./pages/SubcontractorsPage"));
+const SubcontractorDetailPage = named(() => import("./pages/SubcontractorsPage"), "SubcontractorDetailPage");
+const subSite = () => import("./pages/SubcontractorSite");
+const SubLayout = named(subSite, "SubLayout");
+const SubSignIn = named(subSite, "SubSignIn");
+const SubJobs = named(subSite, "SubJobs");
+const SubJob = named(subSite, "SubJob");
+const SubHistory = named(subSite, "SubHistory");
+const SubAccount = named(subSite, "SubAccount");
+const SubHome = named(subSite, "SubHome");
 const MoneyPage = lazy(() => import("./pages/MoneyPage"));
 const NewPurchaseOrderPage = named(() => import("./pages/PurchaseOrdersPage"), "NewPurchaseOrderPage");
 const PurchaseOrderDetailPage = named(() => import("./pages/PurchaseOrdersPage"), "PurchaseOrderDetailPage");
@@ -99,6 +109,17 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/invite" element={<InvitePage />} />
+      {/* The subcontractors' own site: they sign in with an emailed code. */}
+      <Route path="/sub" element={<SubHome />} />
+      <Route path="/sub/sign-in" element={<SubSignIn />} />
+      <Route element={<SubLayout />}>
+        <Route path="/sub/jobs" element={<SubJobs />} />
+        <Route path="/sub/jobs/:id" element={<SubJob />} />
+        <Route path="/sub/history" element={<SubHistory />} />
+        <Route path="/sub/account" element={<SubAccount />} />
+      </Route>
+      {/* A company's link: greets them and sends the code in one tap. */}
+      <Route path="/sub/:token" element={<SubSignIn />} />
       <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route path="/privacy" element={<LegalPage kind="privacy" />} />
       <Route path="/refunds" element={<LegalPage kind="refunds" />} />
@@ -142,6 +163,8 @@ export default function App() {
         />
         <Route path="/invoices/aging" element={<ReceivablesPage />} />
         <Route path="/discovery" element={<DiscoveryPage />} />
+        <Route path="/subcontractors" element={<SubcontractorsPage />} />
+        <Route path="/subcontractors/:id" element={<SubcontractorDetailPage />} />
         <Route path="/invoices/recurring" element={<RecurringInvoicesPage />} />
         <Route path="/invoices/recurring/new" element={<NewRecurringInvoicePage />} />
         <Route path="/invoices/recurring/:id" element={<RecurringInvoiceDetailPage />} />
