@@ -32,6 +32,8 @@ EMAIL_CODE_MINUTES = 10
 LOCK_AFTER = 8  # wrong codes in a row
 LOCK_MINUTES = 15
 REMEMBER_DAYS = 30
+# "Set up later": from the first time they're asked, this long before it's required.
+GRACE_DAYS = 14
 
 
 def _now() -> datetime:
@@ -44,6 +46,17 @@ def enforced() -> bool:
     if settings.MFA_ENFORCE is not None:
         return settings.MFA_ENFORCE
     return settings.ENVIRONMENT != "development"
+
+
+def grace_until(user) -> datetime | None:
+    """When "Set up later" stops being offered (None: not asked yet)."""
+    return user.mfa_setup_due_at + timedelta(days=GRACE_DAYS) if user.mfa_setup_due_at else None
+
+
+def setup_overdue(user) -> bool:
+    """Asked more than GRACE_DAYS ago and still not set up: required now."""
+    until = grace_until(user)
+    return until is not None and not user.mfa_enabled and until <= _now()
 
 
 def required_for(user, company) -> bool:

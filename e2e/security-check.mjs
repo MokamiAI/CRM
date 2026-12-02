@@ -104,9 +104,21 @@ await signIn(d, ADMIN);
 await d.getByText("Protect your account").waitFor();
 check("Owner without two-step sign-in: the setup screen comes first", await d.getByTestId("mfa-qr").isVisible());
 check("desktop setup screen: no sideways scroll", await noSideways(d));
+check("Set up later is offered, with 14 days left", (await d.getByRole("button", { name: "Set up later (14 days left)" }).count()) === 1);
 await d.screenshot({ path: `${out}/01 desktop setup.png`, fullPage: true });
-const blocked = await d.evaluate(async (apiBase) => (await fetch(`${apiBase}/customers`, { headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` } })).json(), api);
-check("Until it's set up, the API refuses everything else", blocked.error_code === "MFA_SETUP_REQUIRED");
+const apiStatus = () => d.evaluate(async (apiBase) => (await fetch(`${apiBase}/customers`, { headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` } })).status, api);
+check("During the 14 days YGT works as normal", (await apiStatus()) === 200);
+await d.getByTestId("mfa-later").click();
+await d.getByText(/Set up two-step sign-in by/).waitFor();
+check("Set up later: into YGT, with a reminder of the date", true);
+await d.screenshot({ path: `${out}/01b desktop later banner.png` });
+// The 14 days pass (moved back in the local database): required now.
+execFileSync("C:/Users/Admin/ygt-local/pgsql/bin/psql.exe", ["-h", "localhost", "-p", "5433", "-U", "postgres", "-d", "ygt_inv", "-qc",
+  "update users set mfa_setup_due_at = now() - interval '15 days' where email='demo.admin@example.com'"]);
+await d.reload({ waitUntil: "networkidle" });
+await d.getByText("The 14 days to set it up have passed").waitFor();
+check("After 14 days: no Set up later, and the API refuses everything else", (await d.getByTestId("mfa-later").count()) === 0 && (await apiStatus()) === 403);
+await d.screenshot({ path: `${out}/01c desktop overdue.png` });
 await d.getByRole("button", { name: "Show the key" }).click();
 const secret = (await d.getByTestId("mfa-secret").textContent()).replace(/\s/g, "");
 await d.getByTestId("mfa-code").fill(freshCode(secret));
@@ -201,7 +213,7 @@ await d.screenshot({ path: `${out}/07 desktop require for everyone.png`, fullPag
 const s = await newPage(PHONE, "phone staff");
 await signIn(s, { email: staffEmail, password: "Correct-Horse-9" });
 await s.getByText("Protect your account").waitFor();
-check("Staff: required now, setup at sign-in (phone)", await s.getByText("Your company asks everyone").isVisible());
+check("Staff: asked at sign-in (phone), Set up later offered", await s.getByText("Your company asks everyone").isVisible() && (await s.getByTestId("mfa-later").count()) === 1);
 check("phone setup screen: no sideways scroll", await noSideways(s));
 await s.screenshot({ path: `${out}/08 phone staff setup.png`, fullPage: true });
 await s.getByRole("button", { name: "Show the key" }).click();

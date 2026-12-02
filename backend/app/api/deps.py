@@ -67,12 +67,12 @@ async def get_current_user(
     # and resending the link work until the address is proven.
     if verification_overdue(user) and not path.startswith("/auth/"):
         raise PermissionDeniedError("Please confirm your email address to keep using YGT. We've sent you a link.", "EMAIL_NOT_VERIFIED")
-    # Two-step sign-in is required and they signed in without it: setting
-    # it up (under /auth/) is all that works until they have.
+    # Two-step sign-in is required, and the 14 days of "Set up later" are
+    # over: setting it up (under /auth/) is all that works until they have.
     if user.mfa_setup_due_at is not None and not user.mfa_enabled and not path.startswith("/auth/"):
         from app.services import mfa
 
-        if mfa.required_for(user, await db.get(CompanySettings, user.company_id)):
+        if mfa.setup_overdue(user) and mfa.required_for(user, await db.get(CompanySettings, user.company_id)):
             raise PermissionDeniedError("Set up two-step sign-in to keep using YGT.", "MFA_SETUP_REQUIRED")
     request.state.device_id = payload.get("dev")
     if not user.is_platform_admin and not path.startswith("/auth/"):

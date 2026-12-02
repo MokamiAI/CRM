@@ -3979,14 +3979,20 @@
       "copyFailed": "Couldn't copy. Download them instead.",
       "savedThem": "I've saved my recovery codes somewhere safe",
       "done": "Done",
-      "lost": "Not now?"
+      "lost": "Not now?",
+      "deadline": "You can set it up later, but it's required from {{date}}.",
+      "overdue": "The 14 days to set it up have passed, so it's needed now to keep using YGT.",
+      "later_one": "Set up later ({{count}} day left)",
+      "later_other": "Set up later ({{count}} days left)",
+      "orLogout": "Or"
     },
     "reminder": {
       "title": "Protect your account with two-step sign-in",
       "body": "A code from your phone after your password: two minutes to set up.",
       "titleRequired": "Two-step sign-in will be needed at your next sign-in",
-      "bodyRequired": "Set it up now so it's done.",
-      "later": "Not now"
+      "bodyRequired": "It takes about two minutes. After that date, YGT will ask you to set it up before you can carry on.",
+      "later": "Not now",
+      "titleBy": "Set up two-step sign-in by {{date}}"
     }
   },
   "security": {

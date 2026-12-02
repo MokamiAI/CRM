@@ -121,6 +121,9 @@ async def _me_out(user: User, db: AsyncSession) -> MeOut:
         verify_by=verify_by(user),
         mfa_required=required,
         mfa_setup_required=required and not user.mfa_enabled and user.mfa_setup_due_at is not None,
+        # Until then they may choose "Set up later"; after it, it's required.
+        mfa_setup_deadline=mfa.grace_until(user) if required and not user.mfa_enabled else None,
+        mfa_setup_overdue=required and mfa.setup_overdue(user),
         recovery_codes_left=len(user.mfa_recovery_codes or []) if user.mfa_enabled else 0,
     )
 

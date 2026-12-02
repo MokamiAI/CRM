@@ -7,7 +7,7 @@ import apiClient from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
 import { PageHeader } from "../components/ui";
 import { SecuritySettings } from "../components/Security";
-import { errorMessage } from "../utils/format";
+import { errorMessage, formatDate } from "../utils/format";
 
 /** Everyone's own security: two-step sign-in and signed-in devices. Admins
  *  also choose whether the whole team must use two-step sign-in. */
@@ -107,7 +107,9 @@ export function MfaReminderBanner() {
     <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50/70 px-4 py-3 ring-1 ring-inset ring-emerald-200/80" role="region" aria-labelledby="mfa-reminder-title">
       <div className="min-w-0 flex-1 basis-72">
         <p id="mfa-reminder-title" className="text-sm font-semibold text-emerald-950">
-          {t(user.mfa_required ? "mfa.reminder.titleRequired" : "mfa.reminder.title")}
+          {user.mfa_required && user.mfa_setup_deadline
+            ? t("mfa.reminder.titleBy", { date: formatDate(user.mfa_setup_deadline) })
+            : t(user.mfa_required ? "mfa.reminder.titleRequired" : "mfa.reminder.title")}
         </p>
         <p className="text-sm text-emerald-900/80">{t(user.mfa_required ? "mfa.reminder.bodyRequired" : "mfa.reminder.body")}</p>
       </div>

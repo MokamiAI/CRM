@@ -114,8 +114,9 @@ class User(TenantMixin, UUIDPKMixin, TimestampMixin, Base):
     mfa_email_code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     mfa_failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     mfa_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # Set when someone who must use two-step sign-in signs in without it:
-    # from then on they set it up before anything else works.
+    # The first time someone who must use two-step sign-in signed in
+    # without it. They may choose "Set up later" for GRACE_DAYS from then
+    # (app/services/mfa.py); after that, nothing else works until it's set up.
     mfa_setup_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     @property

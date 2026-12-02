@@ -3,13 +3,14 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { VerifyGate, verificationOverdue } from "./VerifyEmailBanner";
-import { MfaSetupScreen } from "./Security";
+import { MfaSetupScreen, useMfaLater } from "./Security";
 
 // The public home page: what YGT is, for visitors who aren't signed in.
 const HomePage = lazy(() => import("../pages/HomePage"));
 
 export default function ProtectedRoute({ children, roles }) {
   const { user, isLoading, logout } = useAuth();
+  const later = useMfaLater(user?.id);
   const { t } = useTranslation();
   const location = useLocation();
 
@@ -52,8 +53,9 @@ export default function ProtectedRoute({ children, roles }) {
     );
   }
 
-  // Two-step sign-in is required and not set up yet: set it up first.
-  if (user.mfa_setup_required) return <MfaSetupScreen />;
+  // Two-step sign-in is required and not set up yet: asked at each sign-in,
+  // "Set up later" allowed until the deadline, then it comes first.
+  if (user.mfa_setup_required && (user.mfa_setup_overdue || !later)) return <MfaSetupScreen />;
 
   // 48 hours on without a confirmed email: confirm first, then carry on.
   if (verificationOverdue(user)) return <VerifyGate />;

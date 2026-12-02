@@ -64,6 +64,12 @@ export function AuthProvider({ children }) {
   // previous account on this browser can flash on screen.
   async function startSession(tokens) {
     queryClient.clear();
+    // A new sign-in asks about two-step sign-in again ("Set up later" lasts one session).
+    try {
+      localStorage.removeItem("ygt-mfa-later");
+    } catch {
+      /* private mode */
+    }
     localStorage.setItem("access_token", tokens.access_token);
     localStorage.setItem("refresh_token", tokens.refresh_token);
     const { data: me } = await apiClient.get("/auth/me");

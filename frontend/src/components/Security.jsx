@@ -6,7 +6,7 @@ import apiClient from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
 import { BrandMark } from "./Brand";
 import { Button } from "./ui";
-import { errorMessage, formatDateTime } from "../utils/format";
+import { errorMessage, formatDate, formatDateTime } from "../utils/format";
 
 /* Two-step sign-in (a code after the password) and signed-in devices.
    - MfaCodeStep: the code step on the sign-in page.
@@ -287,10 +287,45 @@ function SetupFlow({ onFinished, onCancel }) {
   );
 }
 
-/** Required and not set up: this is the whole app until it's done. */
+const LATER = "ygt-mfa-later";
+
+/** Did this person choose "Set up later" since signing in? */
+export function useMfaLater(userId) {
+  const read = () => {
+    try {
+      return Boolean(userId) && localStorage.getItem(LATER) === userId;
+    } catch {
+      return false;
+    }
+  };
+  const [later, setLater] = useState(read);
+  useEffect(() => {
+    setLater(read());
+    const onChange = () => setLater(read());
+    window.addEventListener("ygt:mfa-later", onChange);
+    return () => window.removeEventListener("ygt:mfa-later", onChange);
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return later;
+}
+
+function daysLeft(deadline) {
+  return Math.max(1, Math.ceil((new Date(deadline).getTime() - Date.now()) / 864e5));
+}
+
+/** Required and not set up: asked at each sign-in; "Set up later" until the
+ *  deadline, then this is the whole app until it's done. */
 export function MfaSetupScreen() {
   const { t } = useTranslation();
   const { user, reloadUser, logout } = useAuth();
+  const canWait = !user?.mfa_setup_overdue && user?.mfa_setup_deadline;
+  const later = () => {
+    try {
+      localStorage.setItem(LATER, user.id);
+    } catch {
+      /* shown again next time */
+    }
+    window.dispatchEvent(new Event("ygt:mfa-later"));
+  };
   return (
     <div className="min-h-dvh bg-canvas">
       <div className="mx-auto max-w-xl px-4 py-10">
@@ -304,12 +339,24 @@ export function MfaSetupScreen() {
         <div className="rounded-2xl bg-white p-5 shadow-pop ring-1 ring-zinc-200/70 sm:p-7">
           <h1 className="text-2xl font-semibold tracking-tight text-midnight">{t("mfa.setup.title")}</h1>
           <p className="mt-1.5 text-sm text-zinc-600">{t(user?.is_account_owner || user?.role === "admin" ? "mfa.setup.whyAdmin" : "mfa.setup.whyCompany")}</p>
+          {canWait ? (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
+              {t("mfa.setup.deadline", { date: formatDate(user.mfa_setup_deadline) })}
+            </p>
+          ) : (
+            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-inset ring-red-200">{t("mfa.setup.overdue")}</p>
+          )}
           <div className="mt-6">
             <SetupFlow onFinished={() => reloadUser()} />
           </div>
         </div>
+        {canWait && (
+          <button type="button" className="btn btn-secondary mt-4 w-full" onClick={later} data-testid="mfa-later">
+            {t("mfa.setup.later", { count: daysLeft(user.mfa_setup_deadline) })}
+          </button>
+        )}
         <p className="mt-5 text-center text-xs text-zinc-500">
-          {t("mfa.setup.lost")}{" "}
+          {t(canWait ? "mfa.setup.orLogout" : "mfa.setup.lost")}{" "}
           <button type="button" className="font-medium text-zinc-700 underline" onClick={logout}>
             {t("nav.logout")}
           </button>

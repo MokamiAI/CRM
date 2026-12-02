@@ -71,6 +71,8 @@ class MeOut(UserOut):
     # due now (the app shows only the setup screen until it's done).
     mfa_required: bool = False
     mfa_setup_required: bool = False
+    mfa_setup_deadline: datetime | None = None
+    mfa_setup_overdue: bool = False
     recovery_codes_left: int = 0
 
 

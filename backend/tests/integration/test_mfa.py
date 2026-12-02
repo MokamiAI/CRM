@@ -49,6 +49,22 @@ async def owner_with_mfa(api, name):
     return me["email"], setup["secret"], bearer(on), on
 
 
+async def _asked_days_ago(email, days):
+    """Moves when they were first asked back, as if that many days passed."""
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import update
+
+    from app.core.database import AsyncSessionLocal
+    from app.core.tenancy import set_system
+    from app.models.user import User
+
+    async with AsyncSessionLocal() as db:
+        set_system(db)
+        await db.execute(update(User).where(User.email == email).values(mfa_setup_due_at=datetime.now(timezone.utc) - timedelta(days=days)))
+        await db.commit()
+
+
 def next_code(secret, steps=1):
     """A code for the next step (the current one was just used)."""
     return mfa.current_code(secret, time.time() + steps * mfa.STEP)
@@ -62,12 +78,21 @@ async def test_owner_sets_it_up_at_next_sign_in(api):
     assert me["mfa_required"] and not me["mfa_setup_required"] and not me["mfa_enabled"]
     assert (await api.get("/customers", headers=owner["headers"])).status_code == 200
 
-    # Next sign-in: only setting it up works.
+    # Next sign-in: asked to set it up, with 14 days of "Set up later".
     tokens = await login(api, me["email"])
     assert tokens["mfa_setup_required"] and tokens["access_token"]
+    me = (await api.get("/auth/me", headers=bearer(tokens))).json()
+    assert me["mfa_setup_required"] is True and me["mfa_setup_overdue"] is False and me["mfa_setup_deadline"]
+    assert (await api.get("/customers", headers=bearer(tokens))).status_code == 200
+    # Signing in again doesn't restart the 14 days.
+    again = (await api.get("/auth/me", headers=bearer(await login(api, me["email"])))).json()
+    assert again["mfa_setup_deadline"] == me["mfa_setup_deadline"]
+
+    # The 14 days are over: only setting it up works.
+    await _asked_days_ago(me["email"], 15)
     blocked = await api.get("/customers", headers=bearer(tokens))
     assert blocked.status_code == 403 and blocked.json()["error_code"] == "MFA_SETUP_REQUIRED"
-    assert (await api.get("/auth/me", headers=bearer(tokens))).json()["mfa_setup_required"] is True
+    assert (await api.get("/auth/me", headers=bearer(tokens))).json()["mfa_setup_overdue"] is True
 
     setup = (await api.post("/auth/mfa/setup", headers=bearer(tokens))).json()
     assert setup["uri"].startswith("otpauth://totp/YGT:") and setup["secret"] in setup["uri"] and setup["qr"].startswith("data:image/svg")
@@ -168,6 +193,8 @@ async def test_staff_optional_unless_the_company_requires_it_and_admin_resets(ap
     assert (await api.patch("/settings", json={"require_mfa_all": True}, headers=h)).json()["require_mfa_all"] is True
     tokens = await login(api, staff_email, device="staff-2")
     assert tokens["mfa_setup_required"]
+    assert (await api.get("/customers", headers=bearer(tokens))).status_code == 200  # the 14 days
+    await _asked_days_ago(staff_email, 15)
     assert (await api.get("/customers", headers=bearer(tokens))).status_code == 403
 
     # An admin resets a staff member who lost their phone.
