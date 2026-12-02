@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import BigInteger, Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -101,6 +101,27 @@ class User(TenantMixin, UUIDPKMixin, TimestampMixin, Base):
         # first (before its owner) would get the keys to every company.
         return self.email_verified_at is not None and self.email.lower() in settings.platform_admins
 
+    # Two-step sign-in (app/services/mfa.py). The authenticator secret is
+    # encrypted (app/core/crypto.py); recovery codes and the emailed backup
+    # code are stored hashed.
+    mfa_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_pending_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The last 30-second step a code was accepted for: a code works once.
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    mfa_recovery_codes: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    mfa_email_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mfa_email_code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    mfa_failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    mfa_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Set when someone who must use two-step sign-in signs in without it:
+    # from then on they set it up before anything else works.
+    mfa_setup_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def mfa_enabled(self) -> bool:
+        return self.mfa_enabled_at is not None
+
     refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
@@ -118,5 +139,26 @@ class RefreshToken(UUIDPKMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default="now()", nullable=False
     )
+    # The browser this session belongs to (kept as the token rotates).
+    device_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user_devices.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     user: Mapped["User"] = relationship(back_populates="refresh_tokens")
+
+
+class UserDevice(UUIDPKMixin, Base):
+    """A browser someone signed in on: known by a random id it keeps, stored
+    hashed. Lists where they're signed in, sends "new sign-in" emails, and
+    remembers a trusted computer for 30 days (no code asked)."""
+
+    __tablename__ = "user_devices"
+    __table_args__ = (UniqueConstraint("user_id", "device_hash", name="uq_user_devices_user_device"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    device_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()", nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()", nullable=False)
+    trusted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

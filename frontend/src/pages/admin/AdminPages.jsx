@@ -273,6 +273,14 @@ export function AdminTenant() {
     onSuccess: (p) => toast.success("Reset link sent", { description: p.email }),
     onError: (error) => toast.error(errorMessage(error)),
   });
+  const resetMfa = useMutation({
+    mutationFn: (p) => apiClient.post(`/admin/tenants/${id}/people/${p.id}/mfa-reset`).then(() => p),
+    onSuccess: (p) => {
+      toast.success("Two-step sign-in reset", { description: `${p.name} sets it up again at their next sign-in.` });
+      queryClient.invalidateQueries({ queryKey: ["admin", "tenant", id] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
   function suspend() {
     const reason = window.prompt("Why are you suspending this company? (They'll see that their account is suspended and to contact support.)");
     if (reason && reason.trim().length >= 3) act.mutate({ path: "suspend", body: { reason }, message: "Suspended" });
@@ -413,6 +421,20 @@ export function AdminTenant() {
                           className="text-sm font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
                         >
                           Send reset link
+                        </button>
+                      )}
+                      {p.active && p.mfa && (
+                        <button
+                          type="button"
+                          disabled={resetMfa.isPending}
+                          onClick={() =>
+                            window.confirm(`Reset ${p.name}'s two-step sign-in?
+
+Only after you've checked it's really them (e.g. a call from the number on the account, and details only they would know). They're signed out everywhere and set it up again at their next sign-in.`) && resetMfa.mutate(p)
+                          }
+                          className="text-sm font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
+                        >
+                          Reset 2-step
                         </button>
                       )}
                     </span>

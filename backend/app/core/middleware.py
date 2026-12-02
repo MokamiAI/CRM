@@ -132,6 +132,10 @@ _RULES = [
     ("/public/inbound/", None, None, 0),
     # Per address: generous enough for an office signing in together.
     ("/auth/login", {"POST"}, 30, 300),
+    # The code step of two-step sign-in (each account also locks itself
+    # after 8 wrong codes), and emailed backup codes.
+    ("/auth/mfa/verify", {"POST"}, 30, 300),
+    ("/auth/mfa/email", {"POST"}, 10, 3600),
     ("/auth/register", {"POST"}, 10, 3600),
     ("/auth/forgot-password", {"POST"}, 5, 3600),
     ("/auth/reset-password", {"POST"}, 10, 3600),

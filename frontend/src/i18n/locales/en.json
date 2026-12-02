@@ -1675,7 +1675,8 @@
       "discovery_other": "{{count}} new leads in Discovery"
     },
     "costs": "Costs",
-    "money": "Money"
+    "money": "Money",
+    "security": "Security"
   },
   "palette": {
     "action": {
@@ -2189,7 +2190,12 @@
     "corrections": "Can correct invoices",
     "correctionsHint": "Lets this person correct sent invoices (void and reissue) and void debit notes, like a manager. You're told each time they do.",
     "correctionsOn": "They can now correct sent invoices",
-    "correctionsOff": "They can no longer correct sent invoices"
+    "correctionsOff": "They can no longer correct sent invoices",
+    "mfaOn": "2-step on",
+    "mfaOff": "2-step off",
+    "mfaResetButton": "Reset 2-step",
+    "mfaResetConfirm": "Reset {{name}}'s two-step sign-in? They're signed out everywhere and set it up again when they next sign in. Only do this after checking it's really them asking.",
+    "mfaReset": "{{name}}'s two-step sign-in was reset"
   },
   "time": {
     "daysAgo_one": "{{count}} day ago",
@@ -3897,5 +3903,94 @@
     "voidBody": "{{amount}} comes off what the customer owes. The debit note stays on record, marked void. Use this only for a mistake.",
     "voidConfirm": "Void the debit note",
     "insteadHint": "Only adding something, like extra work or a call-out? Add a charge instead: the invoice keeps its number and what's been sent stays as it is."
+  },
+  "mfa": {
+    "title": "Two-step sign-in",
+    "intro": "After your password, YGT asks for a 6-digit code from an app on your phone. Someone who learns your password still can't get in.",
+    "on": "On",
+    "off": "Off",
+    "offRequired": "Required for your account: you'll set it up the next time you sign in, or do it now.",
+    "offOptional": "Recommended: it takes two minutes and protects your clients' details.",
+    "setUp": "Set up two-step sign-in",
+    "turnOff": "Turn it off",
+    "turnedOn": "Two-step sign-in is on. Your other devices were signed out.",
+    "turnedOff": "Two-step sign-in is off",
+    "newCodes": "New recovery codes",
+    "codesLeft_one": "{{count}} recovery code left.",
+    "codesLeft_other": "{{count}} recovery codes left.",
+    "requiredNote": "It's required for your account (owner or admin, or your company asks everyone), so it can't be turned off.",
+    "confirmWithCode": "Enter the code from your authenticator app.",
+    "codeLabel": "6-digit code",
+    "remember": "Remember this device for 30 days",
+    "checking": "Checking…",
+    "verify": "Continue",
+    "expired": "That took a while, so please sign in again.",
+    "step": {
+      "appTitle": "Enter your code",
+      "appBody": "Open your authenticator app (Google Authenticator, Microsoft Authenticator or similar) and enter the 6-digit code for YGT.",
+      "emailTitle": "Check your email",
+      "emailBody": "We sent a 6-digit code to {{email}}. It works for 10 minutes.",
+      "recoveryTitle": "Use a recovery code",
+      "recoveryBody": "Enter one of the recovery codes you saved when you set up two-step sign-in. Each works once.",
+      "trouble": "Can't use your app?",
+      "useApp": "Use my authenticator app",
+      "useEmail": "Email me a code instead",
+      "emailAgain": "Email me a new code",
+      "useRecovery": "Use a recovery code",
+      "back": "Back to sign in"
+    },
+    "setup": {
+      "title": "Protect your account",
+      "whyAdmin": "You look after your company's account, so YGT asks for a code from your phone as well as your password. It takes about two minutes.",
+      "whyCompany": "Your company asks everyone to use two-step sign-in. It takes about two minutes.",
+      "step1": "Install an authenticator app",
+      "step1Body": "Google Authenticator or Microsoft Authenticator, free from your phone's app store. Already have one? Use it.",
+      "step2": "Scan this code with the app",
+      "qrAlt": "QR code to add YGT to your authenticator app",
+      "cantScan": "Can't scan it? Type this key into the app instead:",
+      "showKey": "Show the key",
+      "step3": "Enter the 6-digit code the app shows",
+      "turnOn": "Turn on two-step sign-in",
+      "codesTitle": "Save your recovery codes",
+      "codesBody": "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe, like a password manager or a printed copy. They won't be shown again.",
+      "copy": "Copy",
+      "download": "Download",
+      "copied": "Recovery codes copied",
+      "copyFailed": "Couldn't copy. Download them instead.",
+      "savedThem": "I've saved my recovery codes somewhere safe",
+      "done": "Done",
+      "lost": "Not now?"
+    },
+    "reminder": {
+      "title": "Protect your account with two-step sign-in",
+      "body": "A code from your phone after your password: two minutes to set up.",
+      "titleRequired": "Two-step sign-in will be needed at your next sign-in",
+      "bodyRequired": "Set it up now so it's done.",
+      "later": "Not now"
+    }
+  },
+  "security": {
+    "title": "Security",
+    "subtitle": "How you sign in, and where you're signed in.",
+    "devices": "Where you're signed in",
+    "devicesIntro": "Browsers and phones signed in to your account. Don't recognise one? Sign it out and change your password.",
+    "thisDevice": "This device",
+    "lastSeen": "Last used {{when}}",
+    "remembered": "no code asked (remembered)",
+    "signOut": "Sign out",
+    "signOutOthers": "Sign out everywhere else",
+    "signOutOthersConfirm": "Sign out every other browser and phone? You stay signed in here.",
+    "signedOutOne": "Signed out on that device",
+    "signedOutOthers": "Signed out everywhere else",
+    "teamTitle": "Two-step sign-in for your team",
+    "teamIntro": "The account owner and admins always use it. You can ask everyone else to use it too.",
+    "teamRequire": "Require two-step sign-in for everyone",
+    "teamRequireHint": "Each person sets it up the next time they sign in.",
+    "teamConfirm": "Everyone in your company will need an authenticator app on their phone from their next sign-in. Continue?",
+    "teamConfirmYes": "Yes, require it",
+    "teamOn": "Two-step sign-in is now required for everyone",
+    "teamOff": "Two-step sign-in is now optional for staff",
+    "teamReset": "Someone lost their phone?",
+    "teamLink": "Reset their two-step sign-in in Team"
   }
 }

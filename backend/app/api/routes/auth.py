@@ -9,7 +9,22 @@ from app.api.deps import get_current_user, get_db
 from app.core.database import CommitBeforeResponseRoute
 from app.models.notification import Notification
 from app.models.user import User
-from app.schemas.auth import LoginRequest, LogoutRequest, RefreshRequest, RegisterRequest, TokenResponse
+import uuid
+
+from app.core.middleware import client_ip
+from app.schemas.auth import (
+    DeviceOut,
+    LoginRequest,
+    LogoutRequest,
+    MfaCode,
+    MfaEnabledOut,
+    MfaSetupOut,
+    MfaToken,
+    MfaVerify,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 from app.models.company_settings import CompanySettings
 from app.schemas.user import MeOut, ProfileUpdate, UserOut
 from app.schemas.platform import ForgotPassword, ResetPassword
@@ -26,7 +41,7 @@ router = APIRouter(route_class=CommitBeforeResponseRoute, prefix="/auth", tags=[
 
 @router.post("/login", response_model=TokenResponse)
 async def login(data: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    tokens = await AuthService(db).login(data.email, data.password)
+    tokens = await AuthService(db).login(data.email, data.password, data.device_id, request.headers.get("user-agent"), client_ip(request))
     # The activity log records the sign-in against the person's company.
     user = await UserRepository(db).get_by_email(data.email)
     request.state.actor_email = data.email
@@ -94,14 +109,85 @@ async def logout(data: LogoutRequest, db: AsyncSession = Depends(get_db)):
 
 async def _me_out(user: User, db: AsyncSession) -> MeOut:
     """The signed-in person, with what the app needs to know about access."""
+    from app.services import mfa
+
     company = await db.get(CompanySettings, user.company_id)
     suspended = company is not None and company.suspended_at is not None and not user.is_platform_admin
+    required = mfa.required_for(user, company)
     return MeOut(
         **UserOut.model_validate(user).model_dump(),
         account_suspended=suspended,
         suspended_reason=company.suspended_reason if suspended else None,
         verify_by=verify_by(user),
+        mfa_required=required,
+        mfa_setup_required=required and not user.mfa_enabled and user.mfa_setup_due_at is not None,
+        recovery_codes_left=len(user.mfa_recovery_codes or []) if user.mfa_enabled else 0,
     )
+
+
+# ---------- Two-step sign-in ----------
+
+
+def _current_device(request: Request) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(request.state.device_id) if getattr(request.state, "device_id", None) else None
+    except ValueError:
+        return None
+
+
+@router.post("/mfa/email", status_code=status.HTTP_202_ACCEPTED)
+async def mfa_email_code(data: MfaToken, db: AsyncSession = Depends(get_db)):
+    """The backup: a sign-in code by email instead of from the app."""
+    return {"sent_to": await AuthService(db).send_email_code(data.mfa_token)}
+
+
+@router.post("/mfa/verify", response_model=TokenResponse)
+async def mfa_verify(data: MfaVerify, db: AsyncSession = Depends(get_db)):
+    return await AuthService(db).verify_mfa(data.mfa_token, data.method, data.code, data.remember)
+
+
+@router.post("/mfa/setup", response_model=MfaSetupOut)
+async def mfa_setup(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """A new authenticator secret, as a QR code to scan (and as text)."""
+    from app.services.document_service import qr_data_uri
+
+    secret, uri = await AuthService(db).start_setup(current_user)
+    return {"secret": secret, "uri": uri, "qr": qr_data_uri(uri)}
+
+
+@router.post("/mfa/enable", response_model=MfaEnabledOut)
+async def mfa_enable(data: MfaCode, request: Request, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """The first code from the app turns it on. Shows the recovery codes once;
+    every other device is signed out."""
+    codes, tokens = await AuthService(db).enable(current_user, data.code, _current_device(request))
+    return {"recovery_codes": codes, "access_token": tokens.access_token, "refresh_token": tokens.refresh_token}
+
+
+@router.post("/mfa/recovery-codes")
+async def mfa_recovery_codes(data: MfaCode, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Ten new recovery codes (the old ones stop working)."""
+    return {"recovery_codes": await AuthService(db).new_recovery_codes(current_user, data.method, data.code)}
+
+
+@router.post("/mfa/disable", status_code=status.HTTP_204_NO_CONTENT)
+async def mfa_disable(data: MfaCode, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    await AuthService(db).disable(current_user, data.method, data.code)
+
+
+@router.get("/devices", response_model=list[DeviceOut])
+async def devices(request: Request, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Where they're signed in."""
+    return await AuthService(db).devices(current_user, _current_device(request))
+
+
+@router.delete("/devices/{device_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def sign_out_device(device_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    await AuthService(db).sign_out_device(current_user, device_id)
+
+
+@router.post("/devices/sign-out-others", status_code=status.HTTP_204_NO_CONTENT)
+async def sign_out_others(request: Request, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    await AuthService(db).sign_out_others(current_user, _current_device(request))
 
 
 @router.get("/me", response_model=MeOut)

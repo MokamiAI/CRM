@@ -30,7 +30,12 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const { config, response } = error;
-    if (response?.status === 401 && !config._retried && !/^\/auth\/(login|register|refresh|logout|invite)(?:[/?]|$)/.test(config.url)) {
+    // Two-step sign-in must be set up first: the app shows the setup screen.
+    if (response?.status === 403 && response.data?.error_code === "MFA_SETUP_REQUIRED") {
+      window.dispatchEvent(new Event("ygt:mfa-setup"));
+    }
+    // A wrong sign-in code is a 401 too, but not an expired session.
+    if (response?.status === 401 && !config._retried && !/^\/auth\/(login|register|refresh|logout|invite|mfa)(?:[/?]|$)/.test(config.url)) {
       config._retried = true;
       try {
         refreshPromise ??= refreshAccessToken().finally(() => {

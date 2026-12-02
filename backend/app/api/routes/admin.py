@@ -126,6 +126,19 @@ async def send_password_reset(company_id: uuid.UUID, user_id: uuid.UUID, db: Asy
     return {"ok": True}
 
 
+@router.post("/tenants/{company_id}/people/{user_id}/mfa-reset", status_code=202)
+async def reset_mfa(company_id: uuid.UUID, user_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """YGT support, after checking who's asking: two-step sign-in off and
+    signed out everywhere (e.g. an account owner who lost their phone)."""
+    from app.services.auth_service import reset_mfa as reset
+
+    user = await db.get(User, user_id)
+    if user is None or user.company_id != company_id:
+        raise NotFoundError("Person not found", "USER_NOT_FOUND")
+    await reset(db, user)
+    return {"ok": True}
+
+
 @router.post("/payments/{payment_id}/refund")
 async def refund(payment_id: uuid.UUID, data: RefundIn, db: AsyncSession = Depends(get_db), admin: User = Depends(require_platform_admin)):
     row = await AdminService(db).refund(payment_id, data.amount_cents, data.reason, admin)

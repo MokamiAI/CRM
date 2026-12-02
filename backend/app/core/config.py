@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
     # Unset in development: derived from JWT_SECRET.
     CREDENTIALS_KEY: str | None = None
+    # Two-step sign-in for owners and admins (app/services/mfa.py). Unset:
+    # enforced everywhere except local development.
+    MFA_ENFORCE: bool | None = None
     # Testing only: send WhatsApp/SMS API calls to this base URL (a local
     # mock) instead of the real providers. Never set in production.
     CHANNEL_API_OVERRIDE: str | None = None

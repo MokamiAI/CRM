@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import VerifyEmailBanner from "../components/VerifyEmailBanner";
 import MarketingConsentBanner from "../components/MarketingConsentBanner";
+import { MfaReminderBanner } from "../pages/SecurityPage";
 import GetTheAppBanner from "../components/GetTheAppBanner";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
@@ -326,6 +327,9 @@ function ProfileMenu({ onProfile }) {
           >
             {t("nav.profile")}
           </button>
+          <Link to="/security" role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
+            {t("nav.security")}
+          </Link>
           {user?.role === "admin" && (
             <Link to="/settings" role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
               {t("nav.settings")}
@@ -528,6 +532,7 @@ export default function AppLayout() {
             <LockedBanner />
             <VerifyEmailBanner />
             <MarketingConsentBanner />
+            <MfaReminderBanner />
             {/* Some pages load on first visit; the frame and menu stay put meanwhile. */}
             <Suspense fallback={<ListSkeleton rows={5} />}>
               <Outlet />

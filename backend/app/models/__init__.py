@@ -35,7 +35,7 @@ from app.models.quote import Quote, QuoteItem
 from app.models.discovery import DiscoveredLead, DiscoverySettings
 from app.models.recurring import RecurringInvoice
 from app.models.reminder import ReminderLog
-from app.models.user import RefreshToken, User
+from app.models.user import RefreshToken, User, UserDevice
 
 __all__ = [
     "Meeting",
@@ -98,5 +98,6 @@ __all__ = [
     "TeamMessageAttachment",
     "TeamMessageReaction",
     "RefreshToken",
+    "UserDevice",
     "User",
 ]

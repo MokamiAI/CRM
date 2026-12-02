@@ -103,6 +103,23 @@ async def set_invoice_corrections(user_id: uuid.UUID, data: InvoiceCorrectionsUp
     return await UserService(db).set_invoice_corrections(user_id, data.allowed)
 
 
+@router.post("/{user_id}/mfa-reset", response_model=UserOut)
+async def reset_mfa(user_id: uuid.UUID, db: AsyncSession = Depends(get_db), me: User = Depends(get_current_user)):
+    """For someone who lost their phone: two-step sign-in off and signed out
+    everywhere; they set it up again when they next sign in. Not for
+    yourself, and not for the account owner (YGT support does that, after
+    checking who's asking)."""
+    from app.services.auth_service import reset_mfa as reset
+
+    user = await UserService(db).get_user(user_id)
+    if user.id == me.id:
+        raise ConflictError("You can't reset your own two-step sign-in. Ask another admin.", "MFA_RESET_SELF")
+    if user.is_account_owner:
+        raise PermissionDeniedError("Only YGT support can reset the account owner's two-step sign-in", "MFA_RESET_OWNER")
+    await reset(db, user)
+    return user
+
+
 @router.post("/{user_id}/make-owner", response_model=UserOut)
 async def hand_over_ownership(user_id: uuid.UUID, db: AsyncSession = Depends(get_db), me: User = Depends(get_current_user)):
     """Hand the account (and control of costs) to another admin. The former

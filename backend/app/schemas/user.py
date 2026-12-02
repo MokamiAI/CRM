@@ -54,6 +54,8 @@ class UserOut(BaseModel):
     cost_access: str = "none"
     # Staff only: may correct sent invoices like a manager (an admin's say).
     can_correct_invoices: bool = False
+    # Two-step sign-in is on (the Team list shows it; admins can reset it).
+    mfa_enabled: bool = False
     # The Monday summary email, as it stands (the default applied).
     gets_weekly_summary: bool = False
     created_at: datetime
@@ -65,6 +67,11 @@ class MeOut(UserOut):
     suspended_reason: str | None = None
     # Unconfirmed email: access ends at this time unless the link is clicked.
     verify_by: datetime | None = None
+    # Two-step sign-in: on, required for them, and whether setting it up is
+    # due now (the app shows only the setup screen until it's done).
+    mfa_required: bool = False
+    mfa_setup_required: bool = False
+    recovery_codes_left: int = 0
 
 
 class ProfileUpdate(BaseModel):

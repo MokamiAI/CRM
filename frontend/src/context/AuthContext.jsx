@@ -6,6 +6,21 @@ import i18n from "../i18n";
 
 const AuthContext = createContext(null);
 
+// A random id this browser keeps, so YGT recognises it ("remember this
+// computer", the devices list, the new-sign-in email).
+function deviceId() {
+  try {
+    let id = localStorage.getItem("ygt-device-id");
+    if (!id) {
+      id = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem("ygt-device-id", id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
 // Tabs of this browser tell each other when the email has been confirmed.
 const AUTH_CHANNEL = "ygt-auth";
 
@@ -59,9 +74,29 @@ export function AuthProvider({ children }) {
     return me;
   }
 
+  /** The password step. When two-step sign-in is on, no session yet:
+   *  returns { mfa } for the code step (see verifyMfa). */
   async function login(email, password) {
-    const { data } = await apiClient.post("/auth/login", { email, password });
+    const { data } = await apiClient.post("/auth/login", { email, password, device_id: deviceId() });
+    if (data.mfa_required) return { mfa: { token: data.mfa_token, methods: data.mfa_methods } };
     return startSession(data);
+  }
+
+  /** The code step: from the authenticator app, by email, or a recovery code. */
+  async function verifyMfa(mfaToken, method, code, remember) {
+    const { data } = await apiClient.post("/auth/mfa/verify", { mfa_token: mfaToken, method, code, remember });
+    return startSession(data);
+  }
+
+  async function sendMfaEmail(mfaToken) {
+    const { data } = await apiClient.post("/auth/mfa/email", { mfa_token: mfaToken });
+    return data.sent_to;
+  }
+
+  /** New tokens after turning two-step sign-in on (other devices signed out). */
+  async function applyTokens(tokens) {
+    localStorage.setItem("access_token", tokens.access_token);
+    localStorage.setItem("refresh_token", tokens.refresh_token);
   }
 
   /** An invited team member chose their password: signed in. */
@@ -121,6 +156,14 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // A request was refused because two-step sign-in must be set up first:
+  // load "me" again, and the setup screen takes over.
+  useEffect(() => {
+    const onSetup = () => reloadUser();
+    window.addEventListener("ygt:mfa-setup", onSetup);
+    return () => window.removeEventListener("ygt:mfa-setup", onSetup);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Waiting for the email to be confirmed: notice as soon as it is, even
   // if the link was opened on another device. Other tabs here say so at
   // once; otherwise check every 30 seconds and whenever the tab is back
@@ -169,7 +212,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, acceptInvite, logout, setLanguage, markTourDone, updateProfile, reloadUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, verifyMfa, sendMfaEmail, applyTokens, register, acceptInvite, logout, setLanguage, markTourDone, updateProfile, reloadUser }}>
       {children}
     </AuthContext.Provider>
   );

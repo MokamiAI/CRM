@@ -34,6 +34,8 @@ class CompanySettingsUpdate(BaseModel):
     quote_prefix: str | None = Field(default=None, min_length=1, max_length=20)
     po_prefix: str | None = Field(default=None, min_length=1, max_length=20)
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    # Two-step sign-in for everyone, not only the owner and admins.
+    require_mfa_all: bool | None = None
 
     # Outgoing email / SMTP. sender_email is who invoices appear to come
     # from; smtp_* are the credentials used to actually send them. Leaving
@@ -91,6 +93,7 @@ class CompanySettingsOut(BaseModel):
     next_invoice_number: int
     next_quote_number: int
     payment_terms_days: int
+    require_mfa_all: bool = False
     sender_name: str | None
     sender_email: str | None
     reply_to_emails: str | None = None

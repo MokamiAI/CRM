@@ -16,11 +16,21 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
 
 
-def create_access_token(subject: str, role: str) -> str:
+def create_access_token(subject: str, role: str, device: str | None = None) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
     )
     payload = {"sub": subject, "role": role, "type": "access", "exp": expire}
+    if device:
+        # Which signed-in device this is (Settings > Security lists them).
+        payload["dev"] = device
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
+
+
+def create_mfa_token(subject: str, device: str | None) -> str:
+    """The password was right; this proves it for the code step (10 minutes)."""
+    expire = datetime.now(timezone.utc) + timedelta(minutes=10)
+    payload = {"sub": subject, "type": "mfa", "dev": device, "exp": expire}
     return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 

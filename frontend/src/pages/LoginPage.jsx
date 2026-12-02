@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MfaCodeStep } from "../components/Security";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
@@ -128,20 +129,37 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [mfa, setMfa] = useState(null); // the code step, after a right password
+
+  const signedIn = () => {
+    queueWelcome(); // the app greets them once, from the team
+    navigate(location.state?.from ?? "/", { replace: true });
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setIsSubmitting(true);
     try {
-      await login(email, password);
-      queueWelcome(); // the app greets them once, from the team
-      navigate(location.state?.from ?? "/", { replace: true });
+      const result = await login(email, password);
+      if (result?.mfa) {
+        setMfa(result.mfa);
+        return;
+      }
+      signedIn();
     } catch (err) {
       setError(t(err?.response?.data?.error_code === "RATE_LIMITED" ? "errors.RATE_LIMITED" : "login.failed"));
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (mfa) {
+    return (
+      <AuthShell>
+        <MfaCodeStep mfa={mfa} onDone={signedIn} onBack={() => (setMfa(null), setPassword(""))} />
+      </AuthShell>
+    );
   }
 
   return (

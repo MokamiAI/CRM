@@ -82,6 +82,8 @@ class CompanySettings(UUIDPKMixin, TimestampMixin, Base):
 
     # Set by YGT's team in the admin site: nobody in the company can use the app.
     suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Two-step sign-in for everyone in the company, not only owner and admins.
+    require_mfa_all: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     suspended_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     # Customers can email the company's inbox at inbox+<inbox_token>@<inbound

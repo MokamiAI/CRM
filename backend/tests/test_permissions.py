@@ -11,6 +11,9 @@ PUBLIC = {
     "/api/v1/auth/forgot-password",
     "/api/v1/auth/invite",  # accepting an invitation: the emailed token is the proof
     "/api/v1/auth/login",
+    # Two-step sign-in's code step: the password-checked step token is the proof.
+    "/api/v1/auth/mfa/email",
+    "/api/v1/auth/mfa/verify",
     "/api/v1/auth/logout",
     "/api/v1/auth/refresh",
     "/api/v1/auth/register",
@@ -32,6 +35,13 @@ PUBLIC = {
 # Any signed-in person, viewers too: their own profile, asking YGT for help,
 # talking to colleagues, and a preview that saves nothing.
 ANY_SIGNED_IN = {
+    # Everyone looks after their own sign-in: two-step and their devices.
+    "/api/v1/auth/mfa/setup",
+    "/api/v1/auth/mfa/enable",
+    "/api/v1/auth/mfa/recovery-codes",
+    "/api/v1/auth/mfa/disable",
+    "/api/v1/auth/devices/{device_id}",
+    "/api/v1/auth/devices/sign-out-others",
     "/api/v1/auth/me",
     "/api/v1/auth/verify-email/resend",
     "/api/v1/auth/delete-account",  # anyone can delete their own account (app stores require it)

@@ -159,6 +159,14 @@ export default function TeamManager() {
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
+  const resetMfa = useMutation({
+    mutationFn: (u) => apiClient.post(`/users/${u.id}/mfa-reset`).then(() => u),
+    onSuccess: (u) => {
+      toast.success(t("team.mfaReset", { name: u.full_name }));
+      refresh();
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
   const handOver = useMutation({
     mutationFn: (u) => apiClient.post(`/users/${u.id}/make-owner`).then(() => u),
     onSuccess: (u) => {
@@ -186,6 +194,11 @@ export default function TeamManager() {
                 <p className="truncate font-medium text-zinc-900">
                   {u.full_name} {self && <span className="text-xs font-normal text-zinc-400">· {t("messages.you")}</span>}
                   {u.is_account_owner && <span className="ml-2 rounded-full bg-midnight px-2 py-0.5 text-[11px] font-semibold text-white">{t("team.owner")}</span>}
+                  {u.is_active && (
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${u.mfa_enabled ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-zinc-50 text-zinc-500 ring-zinc-200"}`}>
+                      {t(u.mfa_enabled ? "team.mfaOn" : "team.mfaOff")}
+                    </span>
+                  )}
                 </p>
                 <p className="truncate text-xs text-zinc-500">
                   {u.job_title && <span className="font-medium text-blue-700">{u.job_title} · </span>}
@@ -241,6 +254,16 @@ export default function TeamManager() {
                   />
                   {t("team.corrections")}
                 </label>
+              )}
+              {!self && u.is_active && u.mfa_enabled && !u.is_account_owner && (
+                <Button
+                  variant="secondary"
+                  className="!h-9 !px-3 !text-xs"
+                  disabled={resetMfa.isPending}
+                  onClick={() => window.confirm(t("team.mfaResetConfirm", { name: u.full_name })) && resetMfa.mutate(u)}
+                >
+                  {t("team.mfaResetButton")}
+                </Button>
               )}
               {owner && !self && u.is_active && u.role === "admin" && (
                 <Button
