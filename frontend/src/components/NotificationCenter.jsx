@@ -40,12 +40,19 @@ export function notificationText(n, t) {
       return { title: p.count > 1 ? t("notify.teamMany", { count: p.count, channel: p.channel }) : t("notify.teamMessage", { by: p.by, channel: p.channel }), body: p.count > 1 ? `${p.by}: ${p.text}` : p.text };
     case "team_mention":
       return { title: t("notify.teamMention", { by: p.by, channel: p.channel }), body: p.text };
+    case "subcontract":
+      return { title: t(`notify.subcontract.${p.event}`, { sub: p.sub, job: p.job, progress: p.progress, task: p.task }), body: p.note };
     case "bill_due":
       return { title: t(p.overdue ? "notify.billOverdue" : "notify.billDue", { description: p.description, amount: formatMoney(p.amount), date: formatShortDate(p.due) }), body: t("notify.billDueBody") };
     case "marketing_consent":
       return { title: t("notify.marketingConsent"), body: t("notify.marketingConsentBody") };
     case "test":
       return { title: t("notify.test"), body: t("notify.testBody") };
+    case "subcontract_document":
+      return {
+        title: t(p.expired ? "notify.subcontractDocumentToday" : "notify.subcontractDocument", { sub: p.sub, label: p.label, date: formatShortDate(p.date) }),
+        body: t("notify.subcontractDocumentBody"),
+      };
     case "invoice_corrected":
       return { title: t("notify.invoiceCorrected", { by: p.by, old: p.old, new: p.new }), body: t("notify.invoiceCorrectedBody") };
     default:

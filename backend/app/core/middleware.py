@@ -138,6 +138,11 @@ _RULES = [
     ("/auth/verify-email/resend", {"POST"}, 10, 3600),
     ("/auth/verify-email", {"POST"}, 30, 3600),
     ("/public/contact", {"POST"}, 5, 3600),
+    # Subcontractors signing in: a few codes an hour, a few tries each.
+    ("/public/sub/sign-in/start", {"POST"}, 10, 3600),
+    ("/public/sub/sign-in/verify", {"POST"}, 30, 3600),
+    # A subcontractor posting progress from site: plenty for a working day.
+    ("/public/sub/", {"POST"}, 120, 3600),
     # A page view each time someone opens a public page.
     ("/public/visit", {"POST"}, 300, 3600),
     ("/imports/", {"POST"}, 20, 3600),

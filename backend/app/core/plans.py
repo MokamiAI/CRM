@@ -27,6 +27,8 @@ RECURRING = "recurring_invoices"
 # REPORTS until Hustle got "Who owes you"; it stays on Grow and Scale.
 MONEY = "money_overview"
 DISCOVERY = "discovery"  # potential leads, found weekly
+# A subcontractor network: offer jobs, track documents and progress from site.
+SUBCONTRACTORS = "subcontractors"
 
 INTERVALS = ("monthly", "annually")
 # From this many seats, every seat is at the plan's team price: this much
@@ -76,7 +78,7 @@ class Plan:
 # can bill regular clients automatically.
 HUSTLE_FEATURES = frozenset({REPORTS, RECURRING})
 GROW_FEATURES = HUSTLE_FEATURES | {WHATSAPP_SMS, MARKETING, TEAM_CHAT, MONEY}
-SCALE_FEATURES = GROW_FEATURES | {DISCOVERY, PRIORITY_SUPPORT, TEAM_SPACES}
+SCALE_FEATURES = GROW_FEATURES | {DISCOVERY, PRIORITY_SUPPORT, TEAM_SPACES, SUBCONTRACTORS}
 GROW_SPACES = 1
 
 PLANS: dict[str, Plan] = {

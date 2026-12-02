@@ -74,6 +74,7 @@ const GearIcon = (props) => (
   />
 );
 const CostsIcon = (props) => <Icon {...props} d={<><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3M16 3v3M8 3v3" /></>} />;
+const SubcontractorsIcon = (props) => <Icon {...props} d={<><path d="M4 18a5 5 0 0 1 10 0" /><circle cx="9" cy="9" r="3" /><path d="M15 6.5h5M15 10h5M17 14h3" /></>} />;
 const MoneyIcon = (props) => <Icon {...props} d={<><path d="M3 17l5-5 4 4 8-8" /><path d="M15 8h5v5" /></>} />;
 const ReportsIcon = (props) => <Icon {...props} d={<path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />} />;
 const BellIcon = (props) => <Icon {...props} d={<><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" /><path d="M10 20a2 2 0 0 0 4 0" /></>} />;
@@ -93,6 +94,7 @@ const NAV = {
   invoices: { to: "/invoices", navKey: "invoices", icon: InvoiceIcon },
   purchaseOrders: { to: "/purchase-orders", navKey: "purchaseOrders", icon: PurchaseIcon },
   costs: { to: "/costs", navKey: "costs", icon: CostsIcon, costs: true },
+  subcontractors: { to: "/subcontractors", navKey: "subcontractors", icon: SubcontractorsIcon, feature: "subcontractors" },
   marketing: { to: "/marketing", navKey: "marketing", icon: MarketingIcon },
   customers: { to: "/customers", navKey: "customers", icon: CustomersIcon },
   products: { to: "/products", navKey: "products", icon: ProductsIcon },
@@ -108,13 +110,13 @@ const NAV = {
 // Grouped the way the work flows: your desk, then selling, then the rest.
 const NAV_GROUPS = [
   { items: [NAV.home, NAV.activities, NAV.messages] },
-  { title: "sales", items: [NAV.customers, NAV.deals, NAV.discovery, NAV.quotes, NAV.invoices, NAV.purchaseOrders, NAV.costs] },
+  { title: "sales", items: [NAV.customers, NAV.deals, NAV.discovery, NAV.quotes, NAV.invoices, NAV.purchaseOrders, NAV.subcontractors, NAV.costs] },
   { title: "records", items: [NAV.money, NAV.products, NAV.marketing, NAV.reports] },
 ];
 
 // Phones: the four places used most, plus "More" for everything else.
 const TAB_ITEMS = [NAV.home, NAV.customers, NAV.deals, NAV.invoices];
-const MORE_ITEMS = [NAV.activities, NAV.messages, NAV.discovery, NAV.quotes, NAV.purchaseOrders, NAV.costs, NAV.money, NAV.products, NAV.marketing, NAV.reports];
+const MORE_ITEMS = [NAV.activities, NAV.messages, NAV.discovery, NAV.quotes, NAV.purchaseOrders, NAV.subcontractors, NAV.costs, NAV.money, NAV.products, NAV.marketing, NAV.reports];
 
 // Overdue + due today: the number of things that need doing now.
 function useActionCount() {
@@ -124,7 +126,7 @@ function useActionCount() {
 
 /** Hides nav items whose feature isn't in the company's plan (e.g. Reports). */
 function useVisible() {
-  const has = { reports: useHasFeature("reports"), money_overview: useHasFeature("money_overview") };
+  const has = { reports: useHasFeature("reports"), money_overview: useHasFeature("money_overview"), subcontractors: useHasFeature("subcontractors") };
   const { user } = useAuth();
   return (item) => (!item.costs || canViewCosts(user)) && (!item.feature || has[item.feature] === true);
 }

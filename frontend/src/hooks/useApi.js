@@ -268,3 +268,25 @@ export function useBilling() {
 export function usePlans() {
   return useQuery({ queryKey: ["plans"], queryFn: () => get("/public/plans"), staleTime: 60 * 60_000 });
 }
+
+// ---------- Subcontractors (Scale plan) ----------
+
+export function useSubcontractors(params = {}, options = {}) {
+  return useQuery({ queryKey: ["subcontractors", params], queryFn: () => get("/subcontractors", params), ...options });
+}
+
+export function useSubcontractor(id) {
+  return useQuery({ queryKey: ["subcontractor", id], queryFn: () => get(`/subcontractors/${id}`), enabled: Boolean(id) });
+}
+
+export function useSubcontractorTrades(enabled = true) {
+  return useQuery({ queryKey: ["subcontractor-trades"], queryFn: () => get("/subcontractors/trades"), enabled });
+}
+
+export function useSubcontractJobs(params = {}, options = {}) {
+  return useQuery({ queryKey: ["subcontract-jobs", params], queryFn: () => get("/subcontract-jobs", params), refetchInterval: 60000, ...options });
+}
+
+export function useSubcontractJob(id) {
+  return useQuery({ queryKey: ["subcontract-job", id], queryFn: () => get(`/subcontract-jobs/${id}`), enabled: Boolean(id), refetchInterval: 30000 });
+}

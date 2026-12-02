@@ -184,6 +184,7 @@ export function PublicFooter() {
     ["/about", t("about.link")],
     ["/assessment", t("home.nav.checkup")],
     ["/contact", t("contact.link")],
+    ["/sub/sign-in", t("subs.site.subSignIn")],
     ["/terms", t("legal.terms")],
     ["/privacy", t("legal.privacy")],
     ["/refunds", t("legal.refunds")],

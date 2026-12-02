@@ -16,6 +16,8 @@ import { ActivityRow, ComposerSheet, DealJourney, industryLabel, PriorityBadge, 
 import { Avatar, Button, ButtonLink, ErrorState, Field, ListSkeleton, PageHeader, PlusIcon, StatusBadge } from "../components/ui";
 import { errorMessage, formatDate, formatMoney } from "../utils/format";
 import { celebrate } from "../utils/motion";
+import { useHasFeature } from "../components/Billing";
+import { DealSubcontracts } from "../components/subcontractors";
 
 /**
  * Pipedrive's stage bar: where the deal is, and a one-click way to move it.
@@ -74,6 +76,7 @@ export default function DealDetailPage() {
   const { data: contacts = [] } = useContacts(deal?.customer_id);
   const { data: activities = [] } = useActivities({ deal_id: id });
   const { data: quotes = [] } = useDealQuotes(id);
+  const subcontractors = useHasFeature("subcontractors");
   const { data: timeline = [], isLoading: timelineLoading } = useTimeline("deal", id);
   const team = useTeamMap();
   const toggle = useToggleActivity();
@@ -197,7 +200,7 @@ export default function DealDetailPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
         {/* Left: the facts */}
-        <aside className="space-y-6 lg:col-span-3">
+        <aside className="min-w-0 space-y-6 lg:col-span-3">
           <Card title={t("deal.details")} padded>
             <dl className="space-y-3 text-sm">
               {[
@@ -277,7 +280,7 @@ export default function DealDetailPage() {
         </div>
 
         {/* Right: related records */}
-        <aside className="space-y-6 lg:col-span-3">
+        <aside className="min-w-0 space-y-6 lg:col-span-3">
           <Card
             title={t("nav.quotes")}
             action={
@@ -307,6 +310,7 @@ export default function DealDetailPage() {
               <p className="px-5 py-4 text-sm text-zinc-500">{t("deal.noQuotes")}</p>
             )}
           </Card>
+          {subcontractors && <DealSubcontracts deal={deal} canWrite={canWrite} Card={Card} />}
           {canManage && (
             <Button variant="danger" className="w-full" onClick={() => setSheet("delete")}>
               {t("deal.delete")}

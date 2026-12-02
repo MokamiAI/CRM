@@ -1,0 +1,12 @@
+{% from "_signature.txt" import sign_off with context %}
+Hi {{ supplier.contact_name or supplier.name }},
+
+{{ headline }}.
+{% if task %}
+Task: {{ task }}
+{% endif %}{% if note %}
+{{ note }}
+{% endif %}{% if event != "withdrawn" %}
+Open the job: {{ link }}
+{% endif %}
+{{ sign_off("Kind regards") }}

@@ -206,6 +206,62 @@ class NotificationService:
         )
         return await self._attach(email, DocumentService(self.db).purchase_order_html(po.id), document_filename(supplier.name, po.po_number))
 
+    async def compose_subcontract_offer(self, job_id: uuid.UUID) -> OutgoingEmail | None:
+        from app.models.purchasing import Supplier
+        from app.services.subcontract_service import SubcontractJobService, portal_url
+
+        job = await SubcontractJobService(self.db).get(job_id)
+        self._adopt(job)
+        supplier = await self.db.get(Supplier, job.supplier_id)
+        # Withdrawn, answered or link turned off since it was queued: nothing to send.
+        if supplier is None or not supplier.email or not supplier.portal_token or job.status != "offered":
+            return None
+        company = await self.company_settings.get_current()
+        return render_email(
+            "subcontract_offer",
+            to=supplier.email,
+            subject=f"Job offer from {company.company_name}: {job.title}",
+            supplier=supplier,
+            job=job,
+            link=portal_url(supplier.portal_token),
+            **self._base_context(company),
+        )
+
+    async def compose_subcontract_update(self, job_id: uuid.UUID, event: str, note: str | None, task: str | None) -> OutgoingEmail | None:
+        """Tells a subcontractor the company sent work back, reopened a task,
+        added a note, or withdrew the job."""
+        from app.models.purchasing import Supplier
+        from app.services import platform_email
+        from app.services.subcontract_service import SubcontractJobService, portal_url
+
+        job = await SubcontractJobService(self.db).get(job_id)
+        self._adopt(job)
+        supplier = await self.db.get(Supplier, job.supplier_id)
+        if supplier is None or not supplier.email or not supplier.is_active or not supplier.portal_enabled:
+            return None
+        company = await self.company_settings.get_current()
+        name = company.company_name
+        headline = {
+            "reopened": f"{name} sent back {job.title}: it needs more work",
+            "task_reopened": f"{name} reopened a task on {job.title}",
+            "note": f"{name} added a note to {job.title}",
+            "withdrawn": f"{name} withdrew the job {job.title}",
+        }.get(event, f"{name} updated {job.title}")
+        link = portal_url(supplier.portal_token) if supplier.portal_token else platform_email.app_link("/sub/sign-in")
+        return render_email(
+            "subcontract_update",
+            to=supplier.email,
+            subject=headline,
+            supplier=supplier,
+            job=job,
+            event=event,
+            headline=headline,
+            note=note,
+            task=task,
+            link=link,
+            **self._base_context(company),
+        )
+
     async def compose_payment_receipt(self, payment_id: uuid.UUID) -> OutgoingEmail | None:
         payment = await self.payments.get_by_id(payment_id)
         if payment is None:
