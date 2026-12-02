@@ -109,6 +109,33 @@ class NotificationService:
         )
         return await self._attach(email, DocumentService(self.db).invoice_html(invoice.id), document_filename(customer.name, invoice.invoice_number))
 
+    async def compose_debit_note_sent(self, debit_note_id: uuid.UUID) -> OutgoingEmail | None:
+        from app.models.debit_note import DebitNote
+
+        note = await self.db.get(DebitNote, debit_note_id)
+        if note is None:
+            raise NotFoundError("Debit note not found", "DEBIT_NOTE_NOT_FOUND")
+        self._adopt(note)
+        from app.services.debit_note_service import DebitNoteService
+
+        note = await DebitNoteService(self.db).get(debit_note_id)
+        invoice = await self.invoices.get_by_id(note.invoice_id)
+        customer = await self.customers.get_by_id(note.customer_id)
+        if customer is None or not customer.recipient_email or invoice is None:
+            return None
+        company = await self.company_settings.get_current()
+        email = render_email(
+            "debit_note_sent",
+            to=customer.recipient_email,
+            subject=f"Debit note {note.debit_note_number} from {company.company_name}",
+            customer=customer,
+            note=note,
+            invoice=invoice,
+            pay_url=await self._pay_url(invoice) if invoice.amount_due > 0 else None,
+            **self._base_context(company),
+        )
+        return await self._attach(email, DocumentService(self.db).debit_note_html(note.id), document_filename(customer.name, note.debit_note_number))
+
     async def compose_credit_note_sent(self, credit_note_id: uuid.UUID) -> OutgoingEmail | None:
         from app.models.credit_note import CreditNote
 

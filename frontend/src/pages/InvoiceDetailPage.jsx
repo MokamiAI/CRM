@@ -10,6 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import Sheet from "../components/Sheet";
 import { DocumentViewer } from "../components/Documents";
 import { CREDITABLE, CreditNoteSheet, CreditNotesCard, useCreditNotes } from "../components/CreditNotes";
+import { DEBITABLE, DebitNoteSheet, DebitNotesCard, useDebitNotes } from "../components/DebitNotes";
 import { BackLink, LineItems, SummaryCard, createdRow } from "../components/DocumentView";
 import { Button, ButtonLink, ErrorState, Field, ListSkeleton, PageHeader, StatusBadge } from "../components/ui";
 import { errorMessage, formatDate, formatMoney, todayISO } from "../utils/format";
@@ -94,21 +95,25 @@ export default function InvoiceDetailPage() {
   const { user } = useAuth();
   const canWrite = user?.role !== "viewer";
   const canVoid = ["admin", "manager"].includes(user?.role);
+  // Correct a sent invoice (void and reissue), void a debit note: managers,
+  // and staff an admin trusts with it (Settings > Team).
+  const canCorrect = canVoid || (user?.role === "staff" && Boolean(user?.can_correct_invoices));
   const isAdmin = user?.role === "admin";
 
   const { data: invoice, isLoading, isError, refetch } = useInvoice(id);
   const { data: payments = [] } = usePayments(id);
   const { data: reminders = [] } = useReminders(id);
   const { data: creditNotes = [] } = useCreditNotes(id);
+  const { data: debitNotes = [] } = useDebitNotes(id);
   const customer = useCustomerMap().get(invoice?.customer_id);
   const team = useTeamMap();
 
-  const [sheet, setSheet] = useState(null); // "send" | "pay" | "void" | "delete" | "correct" | "credit" | null
+  const [sheet, setSheet] = useState(null); // "send" | "pay" | "void" | "delete" | "correct" | "credit" | "debit" | null
   // A row's pencil on a sent invoice arrives as ?edit=1: ask once.
   const [searchParams, setSearchParams] = useSearchParams();
   if (invoice && searchParams.get("edit") && !sheet) {
     setSearchParams({}, { replace: true });
-    if (canVoid && ["sent", "overdue"].includes(invoice.status) && Number(invoice.amount_paid) === 0 && !(Number(invoice.amount_credited) > 0)) setSheet("correct");
+    if (canCorrect && ["sent", "overdue"].includes(invoice.status) && Number(invoice.amount_paid) === 0 && !(Number(invoice.amount_credited) > 0) && !(Number(invoice.amount_debited) > 0)) setSheet("correct");
   }
   const close = () => setSheet(null);
 
@@ -119,6 +124,7 @@ export default function InvoiceDetailPage() {
     queryClient.invalidateQueries({ queryKey: ["reminders", id] });
     queryClient.invalidateQueries({ queryKey: ["invoices"] });
     queryClient.invalidateQueries({ queryKey: ["credit-notes", id] });
+    queryClient.invalidateQueries({ queryKey: ["debit-notes", id] });
     queryClient.invalidateQueries({ queryKey: ["document"] });
     queryClient.invalidateQueries({ queryKey: ["quote-billing"] });
   };
@@ -176,6 +182,17 @@ export default function InvoiceDetailPage() {
     onError,
   });
 
+  // A voided invoice, copied into a new draft instead of typed again.
+  const copy = useMutation({
+    mutationFn: () => apiClient.post(`/invoices/${id}/copy`).then((r) => r.data),
+    onSuccess: (draft) => {
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      toast.success(t("invoice.copied", { old: invoice.invoice_number, number: draft.invoice_number }));
+      navigate(`/invoices/${draft.id}/edit`);
+    },
+    onError,
+  });
+
   const remove = useMutation({
     mutationFn: () => apiClient.delete(`/invoices/${id}`),
     onSuccess: () => {
@@ -201,8 +218,10 @@ export default function InvoiceDetailPage() {
   const balance = Number(invoice.amount_due);
   const refund = Number(invoice.refund_due);
   const credited = Number(invoice.amount_credited);
-  // Edit (void and copy) and void only before any payment or credit note.
-  const untouched = Number(invoice.amount_paid) === 0 && !(credited > 0);
+  const debited = Number(invoice.amount_debited ?? 0);
+  // Edit (void and copy) and void only before any payment, credit or debit note.
+  const untouched = Number(invoice.amount_paid) === 0 && !(credited > 0) && !(debited > 0);
+  const canDebit = canWrite && DEBITABLE.includes(invoice.status);
   const canCredit = canVoid && CREDITABLE.includes(invoice.status) && Number(invoice.total) - credited > 0;
   const hasEmail = Boolean(customer?.recipient_email);
 
@@ -233,9 +252,14 @@ export default function InvoiceDetailPage() {
                   </ButtonLink>
                 </>
               )}
-              {canVoid && ["sent", "overdue"].includes(invoice.status) && untouched && (
+              {canCorrect && ["sent", "overdue"].includes(invoice.status) && untouched && (
                 <Button variant="secondary" onClick={() => setSheet("correct")}>
                   {t("common.edit")}
+                </Button>
+              )}
+              {canDebit && (
+                <Button variant="secondary" onClick={() => setSheet("debit")}>
+                  {t("debit.button")}
                 </Button>
               )}
               {canCredit && (
@@ -243,7 +267,12 @@ export default function InvoiceDetailPage() {
                   {t("credit.button")}
                 </Button>
               )}
-              {canVoid && VOIDABLE.includes(invoice.status) && !(credited > 0) && (
+              {invoice.status === "void" && (
+                <Button variant="secondary" disabled={copy.isPending} onClick={() => copy.mutate()}>
+                  {t("invoice.copy")}
+                </Button>
+              )}
+              {canVoid && VOIDABLE.includes(invoice.status) && !(credited > 0) && !(debited > 0) && (
                 <Button variant="secondary" onClick={() => setSheet("void")}>
                   {t("invoice.void")}
                 </Button>
@@ -300,6 +329,7 @@ export default function InvoiceDetailPage() {
               ...(invoice.reference ? [[t("editor.reference"), invoice.reference]] : []),
               [t("invoices.col.due"), formatDate(invoice.due_date)],
               [t("document.totalIncl"), formatMoney(invoice.total)],
+              ...(debited > 0 ? [[t("debit.debitNotes"), `+ ${formatMoney(debited)}`]] : []),
               ...(credited > 0 ? [[t("credit.creditNotes"), `− ${formatMoney(credited)}`]] : []),
               [t("status.paid"), formatMoney(invoice.amount_paid)],
               createdRow(t, invoice, team, formatDate),
@@ -307,6 +337,8 @@ export default function InvoiceDetailPage() {
             emphasis={refund > 0 ? [t("credit.refundDue"), formatMoney(refund)] : [t("invoice.balanceDue"), formatMoney(balance)]}
           />
           {refund > 0 && <p className="-mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-200">{t("credit.refundHint")}</p>}
+
+          <DebitNotesCard notes={debitNotes} canVoid={canCorrect && invoice.status !== "void"} canSend={canWrite && hasEmail} customerName={customer?.name} onChanged={refresh} />
 
           <CreditNotesCard notes={creditNotes} canVoid={canVoid && invoice.status !== "void"} canSend={canWrite && hasEmail} customerName={customer?.name} onChanged={refresh} />
 
@@ -440,6 +472,8 @@ export default function InvoiceDetailPage() {
         onRecorded={refresh}
       />
 
+      <DebitNoteSheet open={sheet === "debit"} onClose={close} invoice={invoice} customerEmail={customer?.recipient_email} onIssued={refresh} />
+
       <CreditNoteSheet open={sheet === "credit"} onClose={close} invoice={invoice} customerEmail={customer?.recipient_email} onIssued={refresh} />
 
       <Sheet
@@ -458,6 +492,14 @@ export default function InvoiceDetailPage() {
         }
       >
         <p className="text-sm text-slate-600">{t("edit.correctBody", { number: invoice.invoice_number })}</p>
+        {canDebit && (
+          <div className="mt-4 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900 ring-1 ring-inset ring-indigo-200">
+            <p>{t("debit.insteadHint")}</p>
+            <button type="button" className="mt-2 font-semibold text-indigo-700 hover:text-indigo-800" onClick={() => setSheet("debit")}>
+              {t("debit.button")} →
+            </button>
+          </div>
+        )}
       </Sheet>
 
       <Sheet

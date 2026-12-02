@@ -253,6 +253,7 @@ TimelineKind = Literal[
     "invoice",
     "payment",
     "credit_note",
+    "debit_note",
     "reminder",
     "message",
     "mcem",

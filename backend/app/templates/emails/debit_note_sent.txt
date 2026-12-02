@@ -1,0 +1,18 @@
+{% from "_signature.txt" import sign_off with context %}
+{% from "_items.html" import text_line_items with context %}
+Hi {{ customer.name }},
+
+Please find debit note {{ note.debit_note_number }} from {{ company.company_name }}, adding to invoice {{ invoice.invoice_number }}.
+
+Date:   {{ note.issue_date.strftime("%d %b %Y") }}
+Reason: {{ note.reason }}
+Added:  {{ money(note.total) }}
+Still to pay on {{ invoice.invoice_number }}: {{ money(invoice.amount_due) }}, due {{ invoice.due_date.strftime("%d %b %Y") }}
+{% if pay_url %}Pay online: {{ pay_url }}
+{% endif %}
+
+{{ text_line_items(note, money) }}
+
+Please reply to this email if you have any questions.
+
+{{ sign_off("Thank you") }}

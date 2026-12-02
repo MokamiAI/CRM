@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db, plan_room, require_role
+from app.api.deps import get_current_user, get_db, plan_room, require_invoice_correction, require_role
 from app.api.email_dispatch import commit_and_enqueue, commit_and_enqueue_each
 from app.core.database import CommitBeforeResponseRoute
 from app.core.exceptions import ConflictError
@@ -197,11 +197,43 @@ async def void_invoice(
 async def correct_invoice(
     invoice_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_role(UserRole.ADMIN, UserRole.MANAGER)),
+    user: User = Depends(require_invoice_correction()),
 ):
     """Edit for a sent, unpaid invoice: voids it and returns a draft copy
-    to fix and send. Managers and admins, like voiding."""
-    return await InvoiceService(db).correct(invoice_id, created_by_id=user.id)
+    to fix and send. Managers and admins, and staff an admin trusts with it
+    (the admins are told each time one of them does)."""
+    service = InvoiceService(db)
+    old_number = (await service.get_invoice(invoice_id)).invoice_number
+    copy = await service.correct(invoice_id, created_by_id=user.id)
+    if user.role == UserRole.STAFF:
+        await _tell_admins_of_correction(db, user, old_number, copy)
+    return copy
+
+
+async def _tell_admins_of_correction(db: AsyncSession, by: User, old_number: str, copy) -> None:
+    from sqlalchemy import select
+
+    from app.services.notify import notify
+
+    admins = await db.scalars(select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True), User.id != by.id))
+    for admin in list(admins):
+        await notify(
+            db, admin, kind="invoice_corrected",
+            title=f"{by.full_name} corrected invoice {old_number}: it's void, and {copy.invoice_number} replaces it",
+            link=f"/invoices/{copy.id}",
+            params={"by": by.full_name, "old": old_number, "new": copy.invoice_number},
+            key=f"invoice-corrected:{old_number}:{copy.invoice_number}",
+        )
+
+
+@router.post("/{invoice_id}/copy", response_model=InvoiceOut, status_code=201, dependencies=[_invoice_room])
+async def copy_void_invoice(
+    invoice_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(_can_write),
+):
+    """A voided invoice as a new draft, to fix and send instead of retyping it."""
+    return await InvoiceService(db).copy_void(invoice_id, created_by_id=user.id)
 
 
 @router.post("/{invoice_id}/remind", response_model=ReminderOut, status_code=202)

@@ -729,7 +729,8 @@
       "payments": "Payments",
       "products": "Products",
       "quotes": "Quotes",
-      "credit_notes": "Credit notes"
+      "credit_notes": "Credit notes",
+      "debit_notes": "Debit notes"
     },
     "fields": {
       "billing_address": "Address",
@@ -1388,7 +1389,9 @@
     "voidTitle": "Void {{number}}?",
     "voided": "Invoice voided",
     "resend": "Resend invoice",
-    "resent": "Invoice sent again"
+    "resent": "Invoice sent again",
+    "copy": "Make a copy",
+    "copied": "{{number}} is a copy of {{old}}. Fix it, then send it."
   },
   "invoices": {
     "amountDue": "{{amount}} due",
@@ -2046,7 +2049,8 @@
     "title": "Statement",
     "to": "To",
     "credited": "Credit notes",
-    "creditNote": "Credit note"
+    "creditNote": "Credit note",
+    "debitNote": "Debit note"
   },
   "status": {
     "accepted": "Accepted",
@@ -2181,7 +2185,11 @@
     "makeOwner": "Make owner",
     "handOverConfirm": "Make {{name}} the account owner? They will decide who sees costs and bills. You keep managing costs.",
     "ownerHandedOver": "{{name}} is now the account owner",
-    "costsOwnerNote": "Only you can see costs and bills. Choose below who else may view them, or also manage them."
+    "costsOwnerNote": "Only you can see costs and bills. Choose below who else may view them, or also manage them.",
+    "corrections": "Can correct invoices",
+    "correctionsHint": "Lets this person correct sent invoices (void and reissue) and void debit notes, like a manager. You're told each time they do.",
+    "correctionsOn": "They can now correct sent invoices",
+    "correctionsOff": "They can no longer correct sent invoices"
   },
   "time": {
     "daysAgo_one": "{{count}} day ago",
@@ -2219,7 +2227,9 @@
     "value": "Value {{amount}}",
     "activityUpdate": "{{subject}} - {{status}}",
     "creditNote": "Credit note {{number}} on {{invoice}}",
-    "creditNoteVoid": "Credit note {{number}} on {{invoice}} · void"
+    "creditNoteVoid": "Credit note {{number}} on {{invoice}} · void",
+    "debitNote": "Debit note {{number}} on {{invoice}}",
+    "debitNoteVoid": "Debit note {{number}} on {{invoice}} · void"
   },
   "tour": {
     "back": "Back",
@@ -2835,7 +2845,9 @@
     "teamMention": "{{by}} mentioned you in #{{channel}}",
     "billDue": "Bill due {{date}}: {{description}} ({{amount}})",
     "billOverdue": "Overdue bill: {{description}} ({{amount}}, due {{date}})",
-    "billDueBody": "Mark it paid in YGT once it's paid, so your figures stay right."
+    "billDueBody": "Mark it paid in YGT once it's paid, so your figures stay right.",
+    "invoiceCorrected": "{{by}} corrected {{old}}: it's void, and {{new}} replaces it",
+    "invoiceCorrectedBody": "You're told because they're staff trusted with correcting invoices (Settings > Team)."
   },
   "campaignTemplates": {
     "title": "What do you want to do?",
@@ -3856,5 +3868,34 @@
     "voidConfirm": "Void credit note",
     "agreed": "Agreed on the quote",
     "final": "Final amount"
+  },
+  "debit": {
+    "button": "Add a charge",
+    "title": "Add a charge to {{number}}",
+    "body": "For extra work, call-outs or materials after the invoice went out, even if it's paid. Your customer gets a debit note for the extra: the invoice itself doesn't change.",
+    "what": "Line {{n}}",
+    "whatPlaceholder": "e.g. Extra call-out, 2 Dec",
+    "removeLine": "Remove line {{n}}",
+    "price": "Price excl. VAT",
+    "vat": "VAT %",
+    "addLine": "Add another line",
+    "reason": "Why it's added",
+    "reasonHint": "Printed on the debit note, e.g. “Extra work agreed on site”.",
+    "dueBy": "Pay the extra by",
+    "dueByHint": "The invoice was due {{date}}. Its due date moves to this date, so the new charge isn't overdue straight away.",
+    "duePast": "Choose today or a later date",
+    "thisNote": "This debit note",
+    "inclVat": "incl. {{amount}} VAT",
+    "owedNow": "Owed now",
+    "email": "Email the debit note to {{email}}",
+    "issue": "Add the charge",
+    "issued": "Debit note {{number}} added: {{amount}}",
+    "sent": "{{number}} emailed again",
+    "debitNotes": "Debit notes",
+    "voided": "{{number}} voided. Its amount is off the invoice.",
+    "voidTitle": "Void {{number}}?",
+    "voidBody": "{{amount}} comes off what the customer owes. The debit note stays on record, marked void. Use this only for a mistake.",
+    "voidConfirm": "Void the debit note",
+    "insteadHint": "Only adding something, like extra work or a call-out? Add a charge instead: the invoice keeps its number and what's been sent stays as it is."
   }
 }

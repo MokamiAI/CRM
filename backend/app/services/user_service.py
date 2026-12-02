@@ -61,6 +61,13 @@ class UserService:
         user.cost_access = access
         return await self.users.save(user)
 
+    async def set_invoice_corrections(self, user_id: uuid.UUID, allowed: bool) -> User:
+        user = await self.get_user(user_id)
+        if allowed and user.role != UserRole.STAFF:
+            raise ConflictError("Admins and managers can already correct invoices; viewers can't", "STAFF_ONLY")
+        user.can_correct_invoices = allowed
+        return await self.users.save(user)
+
     async def hand_over(self, owner: User, user_id: uuid.UUID) -> User:
         """Makes another active admin the account owner; the former owner
         keeps managing costs."""

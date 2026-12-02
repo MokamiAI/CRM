@@ -151,6 +151,14 @@ export default function TeamManager() {
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
+  const corrections = useMutation({
+    mutationFn: ({ id, allowed }) => apiClient.put(`/users/${id}/invoice-corrections`, { allowed }),
+    onSuccess: (_, { allowed }) => {
+      toast.success(t(allowed ? "team.correctionsOn" : "team.correctionsOff"));
+      refresh();
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
   const handOver = useMutation({
     mutationFn: (u) => apiClient.post(`/users/${u.id}/make-owner`).then(() => u),
     onSuccess: (u) => {
@@ -221,6 +229,18 @@ export default function TeamManager() {
                     </option>
                   ))}
                 </select>
+              )}
+              {u.is_active && u.role === "staff" && (
+                <label className="flex h-9 items-center gap-2 rounded-lg px-2 text-sm text-zinc-700 ring-1 ring-inset ring-zinc-200" title={t("team.correctionsHint")}>
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={Boolean(u.can_correct_invoices)}
+                    disabled={corrections.isPending}
+                    onChange={(e) => corrections.mutate({ id: u.id, allowed: e.target.checked })}
+                  />
+                  {t("team.corrections")}
+                </label>
               )}
               {owner && !self && u.is_active && u.role === "admin" && (
                 <Button

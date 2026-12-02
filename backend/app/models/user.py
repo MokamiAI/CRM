@@ -64,6 +64,13 @@ class User(TenantMixin, UUIDPKMixin, TimestampMixin, Base):
     # owner and off for everyone else; True/False once they've chosen.
     weekly_summary: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     cost_access: Mapped[str] = mapped_column(String(10), nullable=False, default="none", server_default="none")
+    # Staff an admin trusts to correct sent invoices (void and reissue) and
+    # void debit notes, like managers. Admins and managers always can.
+    can_correct_invoices: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+
+    @property
+    def may_correct_invoices(self) -> bool:
+        return self.role in (UserRole.ADMIN, UserRole.MANAGER) or (self.role == UserRole.STAFF and self.can_correct_invoices)
 
     @property
     def can_view_costs(self) -> bool:

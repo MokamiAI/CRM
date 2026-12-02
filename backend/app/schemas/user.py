@@ -52,6 +52,8 @@ class UserOut(BaseModel):
     # Costs and bills: the owner decides; none | view | manage for the rest.
     is_account_owner: bool = False
     cost_access: str = "none"
+    # Staff only: may correct sent invoices like a manager (an admin's say).
+    can_correct_invoices: bool = False
     # The Monday summary email, as it stands (the default applied).
     gets_weekly_summary: bool = False
     created_at: datetime
@@ -86,6 +88,10 @@ class ProfileUpdate(BaseModel):
     quote_seen: str | None = Field(default=None, max_length=20)
     # The Monday summary email: on or off.
     weekly_summary: bool | None = None
+
+
+class InvoiceCorrectionsUpdate(BaseModel):
+    allowed: bool
 
 
 class CostAccessUpdate(BaseModel):

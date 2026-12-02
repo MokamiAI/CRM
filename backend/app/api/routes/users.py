@@ -11,7 +11,7 @@ from app.services import password_service
 from app.services.invite_service import InviteService
 from app.core.database import CommitBeforeResponseRoute
 from app.models.enums import UserRole
-from app.schemas.user import CostAccessUpdate, UserCreate, UserOut, UserUpdate
+from app.schemas.user import CostAccessUpdate, InvoiceCorrectionsUpdate, UserCreate, UserOut, UserUpdate
 from app.services.billing_service import BillingService
 from app.repositories.company_settings_repository import CompanySettingsRepository
 from app.services.user_service import UserService
@@ -94,6 +94,13 @@ async def set_cost_access(
     """Who else may see costs and bills (view), or also change them (manage)."""
     _owner(me)
     return await UserService(db).set_cost_access(user_id, data.cost_access)
+
+
+@router.put("/{user_id}/invoice-corrections", response_model=UserOut)
+async def set_invoice_corrections(user_id: uuid.UUID, data: InvoiceCorrectionsUpdate, db: AsyncSession = Depends(get_db)):
+    """Trust a staff member to correct sent invoices (void and reissue) and
+    void debit notes, like a manager. Admins and managers always can."""
+    return await UserService(db).set_invoice_corrections(user_id, data.allowed)
 
 
 @router.post("/{user_id}/make-owner", response_model=UserOut)

@@ -172,6 +172,20 @@ class TimelineService:
                 )
                 for c in await self._all(select(CreditNote).where(CreditNote.invoice_id.in_(ids)))
             ]
+            from app.models.debit_note import DebitNote
+
+            items += [
+                TimelineItem(
+                    kind="debit_note",
+                    at=d.created_at,
+                    title=f"Debit note {d.debit_note_number} · {numbers[d.invoice_id]}" + (" · void" if d.status == "void" else ""),
+                    params={"number": d.debit_note_number, "invoice": numbers[d.invoice_id], "amount": str(d.total), "status": d.status},
+                    detail=f"{_money(d.total)} · {d.reason}",
+                    ref_id=d.invoice_id,
+                    actor_id=d.created_by,
+                )
+                for d in await self._all(select(DebitNote).where(DebitNote.invoice_id.in_(ids)))
+            ]
             items += [
                 TimelineItem(
                     kind="reminder",

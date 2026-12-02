@@ -161,7 +161,7 @@ export default function StatementPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-zinc-500">{formatDate(line.date)}</td>
                     <td className="px-4 py-3">
                       <span className="font-medium text-zinc-900">{line.reference}</span>{" "}
-                      <span className="text-zinc-500">· {line.kind === "invoice" ? t("statement.invoice") : line.kind === "credit_note" ? t("statement.creditNote") : line.description}</span>
+                      <span className="text-zinc-500">· {line.kind === "invoice" ? t("statement.invoice") : line.kind === "credit_note" ? t("statement.creditNote") : line.kind === "debit_note" ? t("statement.debitNote") : line.description}</span>
                       <span className={`block whitespace-nowrap tabular-nums sm:hidden ${line.debit ? "text-zinc-700" : "text-emerald-700"}`}>
                         {line.debit ? formatMoney(line.debit) : `− ${formatMoney(line.credit)}`}
                       </span>

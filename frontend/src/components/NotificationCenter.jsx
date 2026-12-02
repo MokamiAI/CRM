@@ -46,6 +46,8 @@ export function notificationText(n, t) {
       return { title: t("notify.marketingConsent"), body: t("notify.marketingConsentBody") };
     case "test":
       return { title: t("notify.test"), body: t("notify.testBody") };
+    case "invoice_corrected":
+      return { title: t("notify.invoiceCorrected", { by: p.by, old: p.old, new: p.new }), body: t("notify.invoiceCorrectedBody") };
     default:
       return { title: n.title, body: n.body };
   }

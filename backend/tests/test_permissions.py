@@ -69,7 +69,8 @@ def test_every_data_changing_endpoint_checks_the_role():
             continue
         names = _dependency_names(route.dependant, set())
         # require_cost_access: costs and bills, by the account owner's say.
-        if any(n.startswith(("require_role", "require_cost_access")) or "require_platform_admin" in n for n in names):
+        # require_invoice_correction: managers, or staff an admin trusts.
+        if any(n.startswith(("require_role", "require_cost_access", "require_invoice_correction")) or "require_platform_admin" in n for n in names):
             continue
         if route.path in PUBLIC:
             continue

@@ -84,6 +84,7 @@ class QuoteBillingInvoice(BaseModel):
     total: Decimal
     amount_paid: Decimal
     amount_credited: Decimal = Decimal("0")
+    amount_debited: Decimal = Decimal("0")
 
 
 class QuoteBilling(BaseModel):
@@ -95,6 +96,8 @@ class QuoteBilling(BaseModel):
     # Taken off its invoices by credit notes, and what the work now comes to.
     # The quote itself keeps the amount that was agreed.
     credited: Decimal = Decimal("0")
+    # Added to its invoices by debit notes.
+    debited: Decimal = Decimal("0")
     final_total: Decimal | None = None
     invoices: list[QuoteBillingInvoice]
     # The one untouched draft that covers the whole quote, which invoicing
@@ -133,8 +136,9 @@ class InvoiceOut(BaseModel):
     tax_total: Decimal
     total: Decimal
     amount_paid: Decimal
-    # Credit notes against it; what's still to pay, and any overpayment to refund.
+    # Credit and debit notes against it; what's still to pay, and any overpayment to refund.
     amount_credited: Decimal = Decimal("0")
+    amount_debited: Decimal = Decimal("0")
     amount_due: Decimal = Decimal("0")
     refund_due: Decimal = Decimal("0")
     notes: str | None

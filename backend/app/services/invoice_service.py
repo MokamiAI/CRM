@@ -147,8 +147,10 @@ class InvoiceService:
         # Credit notes on its invoices lower what the work comes to; what's
         # left to invoice stays as agreed (a credit isn't billed again).
         credited = sum((Decimal(i.amount_credited or 0) for i in invoices), Decimal("0"))
+        # Debit notes raise it: extra work charged on top of what was agreed.
+        debited = sum((Decimal(i.amount_debited or 0) for i in invoices), Decimal("0"))
         return {
-            "credited": credited, "final_total": Decimal(quote.total) - credited,
+            "credited": credited, "debited": debited, "final_total": Decimal(quote.total) - credited + debited,
             "total": quote.total, "invoiced": invoiced, "remaining": max(Decimal("0"), Decimal(quote.total) - invoiced),
             "invoices": invoices,
             "draft_to_replace": draft if draft is not None and untouched else None,
@@ -281,6 +283,10 @@ class InvoiceService:
                 f"Cannot move invoice from {invoice.status.value} to {new_status.value}",
                 "INVOICE_INVALID_TRANSITION",
             )
+        if new_status == InvoiceStatus.VOID and Decimal(invoice.amount_debited or 0) > 0:
+            raise ConflictError(
+                "This invoice has debit notes. Void them first, or credit the invoice instead of voiding it.", "INVOICE_HAS_DEBIT_NOTES"
+            )
         if new_status == InvoiceStatus.VOID and Decimal(invoice.amount_credited or 0) > 0:
             raise ConflictError(
                 "This invoice has credit notes. Void them first, or credit the rest instead of voiding.", "INVOICE_HAS_CREDIT_NOTES"
@@ -300,10 +306,23 @@ class InvoiceService:
             invoice.status not in (InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
             or Decimal(invoice.amount_paid or 0) > 0
             or Decimal(invoice.amount_credited or 0) > 0
+            or Decimal(invoice.amount_debited or 0) > 0
         ):
             raise ConflictError("Only a sent invoice with no payments can be corrected", "INVOICE_NOT_CORRECTABLE")
         invoice.status = InvoiceStatus.VOID
         await self.invoices.save(invoice)
+        return await self._draft_copy(invoice, created_by_id)
+
+    async def copy_void(self, invoice_id: uuid.UUID, created_by_id: uuid.UUID) -> Invoice:
+        """A voided invoice, as a new draft (same customer, lines, notes and
+        references; a new number and today's date), so voiding by mistake
+        doesn't mean typing it all again. The void one stays void."""
+        invoice = await self.get_invoice(invoice_id)
+        if invoice.status != InvoiceStatus.VOID:
+            raise ConflictError("Only a void invoice is copied this way", "INVOICE_NOT_VOID")
+        return await self._draft_copy(invoice, created_by_id)
+
+    async def _draft_copy(self, invoice: Invoice, created_by_id: uuid.UUID) -> Invoice:
         items = sorted(invoice.items, key=lambda i: i.sort_order)
         return await self.create_invoice(
             InvoiceCreate(

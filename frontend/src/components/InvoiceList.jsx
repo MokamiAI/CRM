@@ -13,7 +13,7 @@ function balanceOf(invoice) {
 function PartPaid({ invoice }) {
   const { t } = useTranslation();
   const balance = balanceOf(invoice);
-  if (!((Number(invoice.amount_paid) > 0 || Number(invoice.amount_credited) > 0) && balance > 0)) return null;
+  if (!((Number(invoice.amount_paid) > 0 || Number(invoice.amount_credited) > 0 || Number(invoice.amount_debited) > 0) && balance > 0)) return null;
   return <p className="text-xs text-zinc-500">{t("invoices.amountDue", { amount: formatMoney(balance) })}</p>;
 }
 
@@ -21,12 +21,14 @@ function PartPaid({ invoice }) {
 export default function InvoiceList({ invoices, customers }) {
   const { user } = useAuth();
   // A draft opens the editor; a sent, unpaid invoice opens its page, which
-  // offers to correct it (managers and admins). Paid ones aren't edited.
+  // offers to correct it (managers and admins, and staff trusted with it).
+  // Paid ones aren't edited.
   const editLink = (invoice) => {
     if (user?.role === "viewer") return null;
     if (invoice.status === "draft") return `/invoices/${invoice.id}/edit`;
-    const manager = ["admin", "manager"].includes(user?.role);
-    if (manager && ["sent", "overdue"].includes(invoice.status) && Number(invoice.amount_paid) === 0 && !(Number(invoice.amount_credited) > 0)) return `/invoices/${invoice.id}?edit=1`;
+    const corrects = ["admin", "manager"].includes(user?.role) || (user?.role === "staff" && Boolean(user?.can_correct_invoices));
+    const untouched = Number(invoice.amount_paid) === 0 && !(Number(invoice.amount_credited) > 0) && !(Number(invoice.amount_debited) > 0);
+    if (corrects && ["sent", "overdue"].includes(invoice.status) && untouched) return `/invoices/${invoice.id}?edit=1`;
     return null;
   };
   const { t } = useTranslation();

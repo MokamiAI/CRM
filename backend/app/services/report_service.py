@@ -128,6 +128,18 @@ class ReportService:
             )
         ).all():
             invoiced_map[month] = invoiced_map.get(month, ZERO) - credited
+        # Plus debit notes, in the month they were issued.
+        from app.models.debit_note import ISSUED as DEBIT_ISSUED, DebitNote
+
+        debit_month = cast(func.date_trunc("month", DebitNote.issue_date), Date)
+        for month, debited in (
+            await self.db.execute(
+                select(debit_month, func.sum(DebitNote.total))
+                .where(DebitNote.issue_date >= first, DebitNote.status == DEBIT_ISSUED)
+                .group_by(debit_month)
+            )
+        ).all():
+            invoiced_map[month] = invoiced_map.get(month, ZERO) + debited
         invoiced = [
             {"month": _month_start(today, back).isoformat(), "total": invoiced_map.get(_month_start(today, back), ZERO)}
             for back in range(MONTHS - 1, -1, -1)

@@ -1,0 +1,17 @@
+{% extends "_layout.html" %}
+{% from "_signature.html" import sign_off with context %}
+{% from "_items.html" import line_items with context %}
+{% block content %}
+<p>Hi {{ customer.name }},</p>
+<p>Please find debit note <strong>{{ note.debit_note_number }}</strong> from {{ company.company_name }}, adding to invoice <strong>{{ invoice.invoice_number }}</strong>.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;">
+  <tr><td style="padding:2px 16px 2px 0;color:#6b7280;">Date</td><td>{{ note.issue_date.strftime("%d %b %Y") }}</td></tr>
+  <tr><td style="padding:2px 16px 2px 0;color:#6b7280;">Reason</td><td style="white-space:pre-line;">{{ note.reason }}</td></tr>
+  <tr><td style="padding:2px 16px 2px 0;color:#6b7280;">Added</td><td><strong style="color:{{ accent }};">{{ money(note.total) }}</strong></td></tr>
+  <tr><td style="padding:2px 16px 2px 0;color:#6b7280;">Still to pay on {{ invoice.invoice_number }}</td><td><strong>{{ money(invoice.amount_due) }}</strong>, due {{ invoice.due_date.strftime("%d %b %Y") }}</td></tr>
+</table>
+{% if pay_url %}<p style="margin:18px 0;"><a href="{{ pay_url }}" style="display:inline-block;background:{{ accent }};color:#ffffff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px;">Pay online</a></p>{% endif %}
+{{ line_items(note, money) }}
+<p>Please reply to this email if you have any questions.</p>
+{{ sign_off("Thank you") }}
+{% endblock %}

@@ -53,7 +53,7 @@ class PreviewRequest(BaseModel):
 
 class StatementLine(BaseModel):
     date: date
-    kind: Literal["invoice", "payment", "credit_note"]
+    kind: Literal["invoice", "payment", "credit_note", "debit_note"]
     reference: str
     description: str
     debit: float = 0

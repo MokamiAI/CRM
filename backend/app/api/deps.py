@@ -106,6 +106,18 @@ def require_role(*allowed_roles: UserRole):
     return _check
 
 
+def require_invoice_correction():
+    """Correcting a sent invoice (void and reissue) or voiding a debit note:
+    admins and managers, and staff an admin has trusted with it."""
+
+    async def _check(user: User = Depends(get_current_user)) -> User:
+        if not user.may_correct_invoices:
+            raise PermissionDeniedError()
+        return user
+
+    return _check
+
+
 def require_cost_access(level: str):
     """Costs and bills: "view" or "manage", as the account owner allowed
     (the owner always has both). Stricter than a role: other admins too
