@@ -120,7 +120,7 @@ async def send_code(db, email: str) -> None:
         title="Your sign-in code",
         paragraphs=[
             f"Hi {name},",
-            f"Your code to see your jobs is <strong style=\"font-size:22px;letter-spacing:4px;\">{code}</strong>",
+            f"Your code to see your jobs:\n{code}",
             f"It works for {CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.",
         ],
     )

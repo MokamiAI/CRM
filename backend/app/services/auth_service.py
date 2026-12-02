@@ -144,7 +144,7 @@ class AuthService:
             title="Your sign-in code",
             paragraphs=[
                 f"Hi {user.full_name.split(' ')[0]},",
-                f"Your code to finish signing in is <strong style=\"font-size:22px;letter-spacing:4px;\">{code}</strong>",
+                f"Your code to finish signing in:\n{code}",
                 f"It works for {mfa.EMAIL_CODE_MINUTES} minutes. If you didn't just sign in, change your password: someone knows it.",
             ],
         )
